@@ -265,7 +265,7 @@
   function startRoles() {
     var el = document.getElementById('typed');
     if (!el || !X.motion || !window.ScrambleTextPlugin) return;
-    var roles = ['Computer Vision.', 'Robotics & Hardware.'];
+    var roles = ['Akyu.', 'Computer Vision.'];
     var i = 0, inView = true;
     X.ScrollTrigger.create({ trigger: hero, start: 'top bottom', end: 'bottom top', onToggle: function (s) { inView = s.isActive; } });
     setInterval(function () {
