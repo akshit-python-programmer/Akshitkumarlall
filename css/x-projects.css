@@ -6,7 +6,7 @@
 
 /* ---- mechanics (were in the legacy inline <style>) ---- */
 .bc-hidden, .bc-limit-hidden { display: none !important; }                    /* filter + "show 6" limit */
-#projects:not(.project-controls-ready) #bentoGrid > .bc:nth-child(n+9) { display: none; }  /* pre-JS: 8 cards */
+#projects:not(.project-controls-ready) #bentoGrid > .bc:nth-child(n+7) { display: none; }  /* pre-JS: 6 cards */
 .project-more-btn[hidden] { display: none !important; }
 
 /* ---- header ---- */
@@ -16,14 +16,15 @@
 .x-proj-filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 #projectSummary { margin-top: 10px; }
 
-/* ---- bento: two half-width cards, then rows of three (row spans set by layoutProjectRows) ---- */
+/* ---- bento: lead card 8×2 + two stacked 4-col cards, then rows of three ---- */
 .x-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 22px); grid-auto-flow: row dense; }
 .x-bento > .bc { grid-column: span 4; }
-.x-bento > .bc.bc-w6 { grid-column: span 6; }
+.x-bento > .bc.bc-lead { grid-column: span 8; grid-row: span 2; }
 
 /* ---- card ---- */
 .bc.x-card { cursor: pointer; }
 .bc .x-media { aspect-ratio: 16 / 10; flex: none; border-bottom: 1px solid var(--x-line); }
+.bc.bc-lead .x-media { aspect-ratio: auto; flex: 1 1 auto; min-height: 340px; }
 .x-card-badge {
   position: absolute; z-index: 5; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 8px;
   padding: 7px 11px 6px; border-radius: var(--x-r-pill); background: rgba(11, 10, 9, 0.66); color: #efe8dc;
@@ -41,8 +42,13 @@
 .x-card-body { display: grid; gap: 10px; padding: 18px 20px 20px; align-content: start; }
 .x-card-kicker { display: flex; justify-content: space-between; gap: 12px; color: var(--x-ink-2); }
 .x-card-kicker .x-num { color: var(--x-accent-ink); }
+/* work experience card: solid accent badge + accent kicker, so it reads as a job, not a side project */
+.x-card-badge.x-card-badge--work { background: var(--x-accent); color: var(--x-on-accent); font-weight: 700; }
+.x-card-badge--work .fas { font-size: 0.85em; }
+.bc-work.x-card { box-shadow: inset 0 0 0 1px var(--x-accent); }
+.bc-work .x-card-kicker span:last-child { color: var(--x-accent-ink); }
 .bc .x-card-title { font-size: var(--x-fs-h4); font-weight: 650; font-stretch: 104%; line-height: 1.18; letter-spacing: -0.02em; text-wrap: balance; }
-.bc.bc-w6 .x-card-title { font-size: clamp(1.3rem, 1.8vw, 1.7rem); letter-spacing: -0.03em; }
+.bc.bc-lead .x-card-title { font-size: clamp(1.5rem, 2.2vw, 2.1rem); letter-spacing: -0.03em; }
 .x-card-desc { font-size: var(--x-fs-small); line-height: 1.55; color: var(--x-ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bc .x-tags { margin-top: 2px; }
 .x-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; }
@@ -61,14 +67,15 @@
 
 /* ---- tablet: uniform 2-up (no orphans), phone: 1-up ---- */
 @media (max-width: 1100px) {
-  .x-bento > .bc, .x-bento > .bc.bc-w6 { grid-column: span 6; }
+  .x-bento > .bc, .x-bento > .bc.bc-lead { grid-column: span 6; grid-row: auto; }
+  .bc.bc-lead .x-media { aspect-ratio: 16 / 10; min-height: 0; flex: none; }
 }
 @media (max-width: 760px) {
   .x-proj-count { align-items: flex-start; }
   .x-proj-filters { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; margin-inline: calc(-1 * var(--x-gutter)); padding: 0 var(--x-gutter) 4px; scrollbar-width: none; }
   .x-proj-filters::-webkit-scrollbar { display: none; }
   .x-bento { grid-template-columns: 1fr; }
-  .x-bento > .bc, .x-bento > .bc.bc-w6 { grid-column: 1 / -1; }
+  .x-bento > .bc, .x-bento > .bc.bc-lead { grid-column: 1 / -1; }
   .bc:hover { transform: none; }
 }
 
