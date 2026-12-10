@@ -155,3 +155,6 @@ html.x-intro .x-hn-knock { opacity: 0; animation: x-hero-failsafe-o 0s linear 1.
   .x-hero-meta { position: relative; left: auto; right: auto; bottom: auto; padding: 0 var(--x-gutter) 28px; flex-wrap: wrap; }
   .x-hero-scroll { display: none; }
 }
+
+/* the portrait is not a draggable image: no ghost copy, no "save image" drag */
+.x-hero-portrait, .x-hero-portrait img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

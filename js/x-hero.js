@@ -24,6 +24,7 @@
   var ocr = hero.querySelector('.x-hn-ocr');
   var gsap = X.gsap;
   var edgesReady = false;
+  fig.addEventListener('dragstart', function (e) { e.preventDefault(); });
   /* must match the stacked-layout media query in css/x-hero.css */
   var STACKED = '(max-width: 760px), (orientation: portrait) and (max-width: 1100px)';
   var stacked = function () { return window.matchMedia(STACKED).matches; };
