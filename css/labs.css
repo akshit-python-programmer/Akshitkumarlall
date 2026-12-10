@@ -56,6 +56,7 @@ a {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-decoration: none;
+  padding: 10px 0;
 }
 
 .lab-nav-links {
@@ -67,7 +68,11 @@ a {
 
 .lab-nav-links a {
   font-family: var(--mono);
-  font-size: 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  white-space: nowrap;
+  font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-decoration: none;
   padding: 8px 14px;
@@ -91,8 +96,8 @@ a {
 .lab-sfx {
   background: none;
   border: 1px solid var(--border);
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -120,7 +125,7 @@ a {
 
 .lab-hero .tag {
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: 0.72rem;
   letter-spacing: 0.2em;
   color: var(--fg3);
   margin-bottom: 12px;
@@ -176,7 +181,7 @@ a {
   cursor: pointer;
   transition: all 0.3s var(--ease);
   font-family: var(--mono);
-  font-size: 0.55rem;
+  font-size: 0.7rem;
   letter-spacing: 0.08em;
 }
 
@@ -235,7 +240,7 @@ a {
   top: -22px;
   left: 0;
   font-family: var(--mono);
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   background: #22c55e;
   color: #000;
   padding: 2px 8px;
@@ -431,4 +436,13 @@ a {
   .pipeline {
     grid-template-columns: 1fr;
   }
+  /* phones: logo + sound toggle on one row, section links in a single swipeable row below,
+     so the sticky bar stays short instead of wrapping into three rows */
+  .lab-nav { justify-content: space-between; gap: 8px 12px; padding-top: 10px; padding-bottom: 10px; }
+  .lab-nav-links {
+    order: 3; flex-wrap: nowrap; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    margin: 0 -20px; padding: 0 20px; width: calc(100% + 40px);
+  }
+  .lab-nav-links::-webkit-scrollbar { display: none; }
 }

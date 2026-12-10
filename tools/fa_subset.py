@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build a self-hosted Font Awesome 7 subset for index.html.
+"""Build a self-hosted Font Awesome 7 subset for every page of the site.
 
 usage: python fa_subset.py <fontawesome-free dir> <repo root>
 writes <repo>/assets/vendor/fontawesome/{fa-x.css, fa-solid-x.woff2, fa-brands-x.woff2, LICENSE.txt}
-Scans index.html + projects.json for fa-* names so the subset always matches usage.
+Scans every top-level *.html page, projects.json and js/*.js for fa-* names so the subset always matches usage.
 """
 import os, re, sys
 from fontTools import subset
@@ -13,8 +13,10 @@ OUT = os.path.join(REPO, 'assets/vendor/fontawesome')
 os.makedirs(OUT, exist_ok=True)
 
 used = set()
-for f in ('index.html', 'projects.json'):
-    used |= set(re.findall(r'fa-[a-z0-9-]+', open(os.path.join(REPO, f), encoding='utf-8').read()))
+import glob
+files = glob.glob(os.path.join(REPO, '*.html')) + glob.glob(os.path.join(REPO, 'js', '*.js')) + [os.path.join(REPO, 'projects.json')]
+for f in files:
+    used |= set(re.findall(r'fa-[a-z0-9-]+', open(f, encoding='utf-8').read()))
 # style / helper classes, not icons
 used -= {'fa-solid', 'fa-regular', 'fa-brands', 'fa-classic', 'fa-fw', 'fa-spin'}
 used |= {'fa-sun', 'fa-moon', 'fa-xmark', 'fa-arrow-down', 'fa-arrow-right', 'fa-plus', 'fa-minus', 'fa-play', 'fa-star',

@@ -330,6 +330,8 @@ kbd {
 }
 .x-link:hover::after { transform: scaleX(0); animation: x-underline 0.9s var(--x-ease-out) 0.15s forwards; }
 @keyframes x-underline { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
+/* touch screens: grow the tap area of text links to ~44px without moving the underline */
+@media (pointer: coarse) { .x-link::before { content: ""; position: absolute; inset: -10px -6px; } }
 
 /* inline SVG icon: <svg class="x-ico x-ico--ne" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg> */
 .x-ico { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

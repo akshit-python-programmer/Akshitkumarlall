@@ -25,6 +25,13 @@
 .x-aw-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 32px 0 0; border-top: 1px solid var(--x-line); }
 .x-aw-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 6px; padding: 16px 12px 0 0; }
 .x-aw-stats > div + div { padding-left: 14px; border-left: 1px solid var(--x-line); }
+/* the stats sit in a narrow column beside the photo on laptops: switch to 2×2 by the column's own width */
+.x-aw-body { container-type: inline-size; }
+@container (max-width: 680px) {
+  .x-aw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .x-aw-stats > div:nth-child(3) { padding-left: 0; border-left: 0; }
+  .x-aw-stats > div:nth-child(n+3) { border-top: 1px solid var(--x-line); margin-top: 16px; }
+}
 .x-aw-stats dt { font-size: var(--x-fs-label); font-weight: 560; font-stretch: 112%; letter-spacing: var(--x-track-label); text-transform: uppercase; color: var(--x-ink-2); }
 .x-aw-stats dd { margin: 0; font-size: clamp(1.6rem, 2.6vw, 2.6rem); font-weight: 800; font-stretch: 112%; letter-spacing: -0.04em; line-height: 1; white-space: nowrap; }
 

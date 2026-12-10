@@ -33,6 +33,8 @@ Then open http://localhost:3000
 ## Adding media
 
 - Images: add a `.webp` version (max ~1600px wide) and reference that instead of large PNG/JPG files.
+- Images shown much smaller than their source get right-sized copies in `assets/x/` via `python3 -I tools/make_responsive.py .` (add new ones to that script, then use them with `srcset`/`sizes`).
+- Icons: every page uses the local Font Awesome subset `assets/vendor/fontawesome/fa-x.css`. After adding a new `fa-*` icon anywhere, rebuild it with `python3 -I tools/fa_subset.py <fontawesome-free-7 dir> .`
 - Project card video: create a small preview clip and poster, e.g.
 
 ```bash

@@ -67,6 +67,7 @@
   .x-stat dd { font-size: 3.2rem; }
   .x-stat { padding-right: 10px; }
   .x-stat + .x-stat { padding-left: 14px; }
+  .x-stat:nth-child(3) { padding-left: 0; }   /* keep the 2×2 grid's left column flush */
   .x-stack-grid { grid-template-columns: 1fr; }
   .x-domain, .x-domain + .x-domain { padding: 22px 0 24px; border-left: 0; }
   .x-domain + .x-domain { border-top: 1px solid var(--x-line); }

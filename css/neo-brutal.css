@@ -92,6 +92,10 @@
 #innovation .ngen-feed {
   border: var(--neo-border);
 }
+/* the console header sits on the yellow card: dark ink + legible sizes (was white text at ~1.3:1 contrast) */
+#innovation .ngen-header { color: rgba(10, 10, 10, 0.72); font-size: 0.72rem; }
+#innovation .ngen-status { color: #0a0a0a; font-size: 0.78rem; letter-spacing: 0.06em; line-height: 1.45; }
+#innovation .ngen-live { color: #c81e1e; }
 
 #innovation .ngen-mod {
   border: 2px solid var(--neo-black);
