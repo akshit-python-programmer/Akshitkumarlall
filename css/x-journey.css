@@ -7,7 +7,7 @@
 /* ---- mechanics (DO NOT REMOVE) ---- */
 #journey { position: relative; background: var(--x-bg); border-top: 1px solid var(--x-line); }
 #journey .journey-wrap { position: relative; }
-#journey.is-3d .journey-wrap { height: 700vh; }                  /* ≈100vh per milestone — tuned with W/S speed */
+#journey.is-3d .journey-wrap { height: 800vh; }                  /* ≈100vh per milestone — tuned with W/S speed */
 #journey .journey-sticky { position: relative; }
 #journey.is-3d .journey-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 #driftCanvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; }
