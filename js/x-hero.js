@@ -2,7 +2,7 @@
    x-hero.js — HERO group (#home). Owner: hero.
    1. light-leak shader (from .design-lab/noir/shader.js, re-tinted by tokens)
    2. Sobel 3×3 edge pass on the portrait (from .design-lab/vision/vision.js 72-107)
-   3. cursor lens that reveals the edges (vision.js 249-263), desktop only
+   3. hover: face-mesh tracker + ASCII dissolve around the cursor (tap on touch shows the mesh)
    4. first-visit intro: scan line acquires the portrait, detections lock, name decodes
    5. "Now building —" role rotation (ScrambleText), 6. scroll-out parallax
    Depends on window.X (js/x-core.js). Content is fully visible without this file.
@@ -18,12 +18,12 @@
   var img = fig.querySelector('img');
   var edges = fig.querySelector('.x-hp-edges');
   var scan = fig.querySelector('.x-hp-scan');
-  var lens = fig.querySelector('.x-hp-lens');
-  var lensMs = document.getElementById('heroLensMs');
+  var fxCanvas = fig.querySelector('.x-hp-fx');
   var dets = X.$$('.x-hp-det', fig);
   var ocr = hero.querySelector('.x-hn-ocr');
   var gsap = X.gsap;
   var edgesReady = false;
+  var fx = null;
   fig.addEventListener('dragstart', function (e) { e.preventDefault(); });
   /* must match the stacked-layout media query in css/x-hero.css */
   var STACKED = '(max-width: 760px), (orientation: portrait) and (max-width: 1100px)';
@@ -160,7 +160,6 @@
       var off = document.createElement('canvas'); off.width = W; off.height = H;
       var c = off.getContext('2d', { willReadFrequently: true });
       c.drawImage(img, 0, 0, W, H);
-      var t0 = performance.now();
       var src = c.getImageData(0, 0, W, H).data;                 /* throws on file:// (tainted) → caught */
       var g = new Float32Array(W * H);
       for (var i = 0, p = 0; i < g.length; i++, p += 4) g[i] = (src[p] * 0.299 + src[p + 1] * 0.587 + src[p + 2] * 0.114) * (src[p + 3] / 255);
@@ -177,32 +176,203 @@
           var q = k * 4; o[q] = rgb[0]; o[q + 1] = rgb[1]; o[q + 2] = rgb[2]; o[q + 3] = 60 + m * 195;
         }
       }
-      var ms = performance.now() - t0;
       edges.width = W; edges.height = H;
       edges.getContext('2d').putImageData(out, 0, 0);
-      if (lensMs) lensMs.textContent = ms.toFixed(1);     /* real, measured — never a made-up number */
       edgesReady = true;
     } catch (e) { edgesReady = false; }
   }
 
-  /* ---------------------------------------------------------------- 3. lens (fine pointer only) */
-  function wireLens() {
-    if (!X.fine || !lens || !edges) return;
-    var hidden = 'inset(50% 50% 50% 50%)';
-    fig.addEventListener('pointermove', function (e) {
-      if (!edgesReady || root.classList.contains('x-intro')) return;
+  /* ---------------------------------------------------------------- 3. hover: face-mesh tracker + ASCII dissolve
+     Landmarks are hand-placed on portrait-1200.webp, in % of the image (= % of the figure).
+     Near the cursor the photo breaks into characters picked from its own brightness;
+     cells "cool down" after the cursor leaves, so the trail reforms into the photo. */
+  var LM = [
+    /* 0-12 jaw, temple to temple */
+    [38.1,25],[38.3,32.7],[38.7,39.5],[40.1,45.9],[43.4,50.9],[48.2,54.8],[54.3,56.1],[60,54.1],[63.6,49.5],[65.6,43.6],[66.8,38.2],[67.5,31.8],[66.8,25],
+    /* 13-16 left brow, 17-20 right brow */
+    [42.1,27],[45.4,25],[49,24.8],[52.7,25.9],[57.9,25.7],[61.2,24.5],[64.4,25.5],[66.2,27],
+    /* 21-24 left eye (outer, top, inner, bottom), 25-28 right eye (inner, top, outer, bottom) */
+    [46.6,31.1],[49,30],[51.5,31.4],[49,32.3],[59.8,31.7],[62.8,30.2],[65.2,31.4],[62.8,32.7],
+    /* 29-34 nose: bridge, mid, tip, left wing, base, right wing */
+    [55.9,29.5],[56.1,34.1],[56.1,39.1],[53.1,40.5],[56.3,40.9],[59.1,40.2],
+    /* 35-38 mouth: left, top, right, bottom */
+    [51.4,46.4],[55.9,44.8],[60.6,46.4],[56.3,49.5],
+    /* 39-40 pupils */
+    [49,31],[63,31.4]
+  ];
+  var ED = [];
+  function chain(a, b, loop) { for (var i = a; i < b; i++) ED.push([i, i + 1]); if (loop) ED.push([b, a]); }
+  chain(0, 12); chain(13, 16); chain(17, 20); chain(21, 24, true); chain(25, 28, true); chain(29, 31); chain(32, 34); chain(35, 38, true);
+  [[31,32],[31,34],[16,29],[17,29],[22,29],[25,29],[13,21],[16,23],[17,25],[20,27],[0,13],[12,20],[21,1],[27,11],[23,30],[25,30],
+   [32,35],[34,37],[35,4],[35,5],[38,5],[38,6],[38,7],[37,7],[37,8],[24,2],[24,32],[28,34],[28,10],[3,35],[9,37],[30,32],[30,34]]
+    .forEach(function (p) { ED.push(p); });
+  var RAMP = ' .,:-=+*#%@';
+  var NOISE = '01<>/\\{}[]#*+=';
+
+  function wireFx() {
+    if (!fxCanvas || X.reduce) return null;
+    var ctx = fxCanvas.getContext('2d');
+    var dpr = 1, W = 0, H = 0, CELL = 9, cols = 0, rows = 0;
+    var lum = null, alp = null, heat = null, act = null, list = [];
+    var col = { bg: '#0b0a09', ink: '#efe8dc', acc: '#ff4f1f' }, font = 'sans-serif';
+    var st = { hover: false, mx: -1e4, my: -1e4, sx: -1e4, sy: -1e4, mesh: 0, meshTarget: 0, raf: 0, t: 0 };
+    var faceTag = fig.querySelector('.x-hp-det .x-det-tag');
+    var faceTxt = faceTag ? faceTag.textContent : '';
+
+    function readColors() {
+      var cs = getComputedStyle(root);
+      col.bg = cs.getPropertyValue('--x-bg').trim() || col.bg;
+      col.ink = cs.getPropertyValue('--x-ink').trim() || col.ink;
+      col.acc = cs.getPropertyValue('--x-accent').trim() || col.acc;
+      font = cs.getPropertyValue('--x-font-sans').trim() || font;
+    }
+    function sample() {
       var r = fig.getBoundingClientRect();
-      var lx = e.clientX - r.left, ly = e.clientY - r.top, half = Math.min(110, r.width * 0.13);
-      lens.style.width = lens.style.height = (half * 2) + 'px';
-      lens.style.transform = 'translate(' + (lx - half).toFixed(1) + 'px,' + (ly - half).toFixed(1) + 'px)';
-      edges.style.clipPath = 'inset(' + (ly - half).toFixed(1) + 'px ' + (r.width - lx - half).toFixed(1) + 'px ' + (r.height - ly - half).toFixed(1) + 'px ' + (lx - half).toFixed(1) + 'px)';
-      edges.style.opacity = '1';
-      lens.classList.add('is-on'); hero.classList.add('is-lensing');
-    });
-    fig.addEventListener('pointerleave', function () {
-      lens.classList.remove('is-on'); hero.classList.remove('is-lensing');
-      edges.style.clipPath = hidden;
-    });
+      if (!r.width) return false;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      W = r.width; H = r.height;
+      fxCanvas.width = Math.round(W * dpr); fxCanvas.height = Math.round(H * dpr);
+      CELL = W > 900 ? 10 : 8;
+      cols = Math.ceil(W / CELL); rows = Math.ceil(H / CELL);
+      lum = new Float32Array(cols * rows); alp = new Float32Array(cols * rows); heat = new Float32Array(cols * rows); act = new Uint8Array(cols * rows); list = [];
+      try {
+        var off = document.createElement('canvas'); off.width = cols; off.height = rows;
+        var c = off.getContext('2d', { willReadFrequently: true });
+        c.drawImage(img, 0, 0, cols, rows);
+        var d = c.getImageData(0, 0, cols, rows).data;
+        for (var i = 0, p = 0; i < lum.length; i++, p += 4) {
+          lum[i] = (d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114) / 255;
+          alp[i] = d[p + 3] / 255;
+        }
+      } catch (e) { return false; }      /* file:// taints the canvas: no effect, photo stays as is */
+      return true;
+    }
+    var ready = false;
+    function prepare() { readColors(); ready = sample(); }
+
+    function frame(now) {
+      st.raf = 0;
+      var dt = Math.min(0.05, st.t ? (now - st.t) / 1000 : 0.016); st.t = now;
+      /* smooth cursor + mesh in/out */
+      if (st.sx < -1e3) { st.sx = st.mx; st.sy = st.my; }
+      st.sx += (st.mx - st.sx) * Math.min(1, dt * 14); st.sy += (st.my - st.sy) * Math.min(1, dt * 14);
+      st.mesh += (st.meshTarget - st.mesh) * Math.min(1, dt * (st.meshTarget ? 3.2 : 5));
+      if (Math.abs(st.meshTarget - st.mesh) < 0.002) st.mesh = st.meshTarget;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+
+      /* --- ASCII dissolve */
+      var R = Math.max(90, Math.min(170, W * 0.15)), live = false;
+      var decay = Math.pow(0.12, dt);              /* ~1 s to reform */
+      var cx0 = Math.max(0, Math.floor((st.sx - R) / CELL)), cx1 = Math.min(cols - 1, Math.ceil((st.sx + R) / CELL));
+      var cy0 = Math.max(0, Math.floor((st.sy - R) / CELL)), cy1 = Math.min(rows - 1, Math.ceil((st.sy + R) / CELL));
+      ctx.font = '700 ' + (CELL + 1) + 'px ' + font;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if (st.hover) {
+        for (var yy = cy0; yy <= cy1; yy++) for (var xx = cx0; xx <= cx1; xx++) {
+          var kk = yy * cols + xx;
+          if (!act[kk]) { act[kk] = 1; list.push(kk); }
+        }
+      }
+      var next = [];
+      for (var li = 0; li < list.length; li++) {
+        var k = list[li], x = k % cols, y = (k / cols) | 0;
+        var h = heat[k] * decay;
+        if (st.hover) {
+          var dx = (x + 0.5) * CELL - st.sx, dy = (y + 0.5) * CELL - st.sy;
+          var f = 1 - Math.sqrt(dx * dx + dy * dy) / R;
+          if (f > 0) { f = f * f * (3 - 2 * f); if (f > h) h = f; }
+        }
+        if (h < 0.015) { heat[k] = 0; act[k] = 0; continue; }
+        heat[k] = h; live = true; next.push(k);
+        var a = alp[k];
+        if (a < 0.35) continue;                  /* only on the person, never on the background */
+        var px = x * CELL, py = y * CELL;
+        ctx.globalAlpha = Math.min(1, h * 1.8) * a;
+        ctx.fillStyle = col.bg; ctx.fillRect(px, py, CELL, CELL);
+        var L = lum[k], ch;
+        if (h < 0.5 && Math.random() < 0.35) ch = NOISE.charAt((Math.random() * NOISE.length) | 0);   /* dissolving edge */
+        else ch = RAMP.charAt(Math.min(RAMP.length - 1, (L * RAMP.length) | 0));
+        if (ch === ' ') continue;
+        ctx.globalAlpha = Math.min(1, h * 2) * a * (0.45 + L * 0.55);
+        ctx.fillStyle = h < 0.4 ? col.acc : col.ink;
+        ctx.fillText(ch, px + CELL / 2, py + CELL / 2 + 0.5);
+      }
+      list = next;
+      ctx.globalAlpha = 1;
+
+      /* --- face mesh tracker */
+      if (st.mesh > 0.002) {
+        live = true;
+        var m = st.mesh, tt = now / 1000;
+        /* the "tracker" follows the head a little toward the cursor and never sits perfectly still */
+        var ox = st.hover ? (st.sx / W - 0.5) * 6 : 0, oy = st.hover ? (st.sy / H - 0.5) * 4 : 0;
+        var P = LM.map(function (q, i) {
+          return [q[0] / 100 * W + ox + Math.sin(tt * 2.1 + i * 1.7) * 0.6, q[1] / 100 * H + oy + Math.cos(tt * 1.7 + i * 2.3) * 0.6];
+        });
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = col.acc;
+        var n = ED.length;
+        for (var e = 0; e < n; e++) {
+          var prog = Math.max(0, Math.min(1, m * 1.6 - (e / n) * 0.6));     /* lines draw in one after another */
+          if (prog <= 0) continue;
+          var A = P[ED[e][0]], B = P[ED[e][1]];
+          ctx.globalAlpha = 0.38 * prog;
+          ctx.beginPath(); ctx.moveTo(A[0], A[1]);
+          ctx.lineTo(A[0] + (B[0] - A[0]) * prog, A[1] + (B[1] - A[1]) * prog); ctx.stroke();
+        }
+        for (var i = 0; i < P.length; i++) {
+          var pp = Math.max(0, Math.min(1, m * 1.4 - (i / P.length) * 0.4));
+          if (pp <= 0) continue;
+          var near = st.hover ? Math.max(0, 1 - Math.hypot(P[i][0] - st.sx, P[i][1] - st.sy) / (R * 1.1)) : 0;
+          var rad = (i > 38 ? 2.6 : 1.6) + near * 2;
+          ctx.globalAlpha = pp;
+          ctx.fillStyle = col.bg; ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad + 1.2, 0, 6.2832); ctx.fill();
+          ctx.fillStyle = i > 38 ? col.ink : col.acc; ctx.beginPath(); ctx.arc(P[i][0], P[i][1], rad, 0, 6.2832); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      if (live || st.hover) st.raf = requestAnimationFrame(frame);
+      else { st.t = 0; ctx.clearRect(0, 0, W, H); }
+    }
+    function kick() { if (!st.raf) st.raf = requestAnimationFrame(frame); }
+
+    function setTag(on) {
+      if (!faceTag) return;
+      var txt = on ? 'face mesh · ' + LM.length + ' pts' : faceTxt;
+      if (window.ScrambleTextPlugin && gsap) gsap.to(faceTag, { duration: 0.5, scrambleText: { text: txt, chars: 'lowerCase', speed: 0.8 } });
+      else faceTag.textContent = txt;
+    }
+
+    prepare();
+    if (window.ResizeObserver) new ResizeObserver(function () { if (ready || lum) prepare(); }).observe(fig);
+    document.addEventListener('x:theme', readColors);
+
+    if (X.fine) {
+      fig.addEventListener('pointerenter', function () {
+        if (!ready || root.classList.contains('x-intro')) return;
+        st.hover = true; st.meshTarget = 1; hero.classList.add('is-lensing'); setTag(true); kick();
+      });
+      fig.addEventListener('pointermove', function (e) {
+        var r = fig.getBoundingClientRect();
+        st.mx = e.clientX - r.left; st.my = e.clientY - r.top;
+        if (!st.hover && ready && !root.classList.contains('x-intro')) { st.hover = true; st.meshTarget = 1; hero.classList.add('is-lensing'); setTag(true); }
+        kick();
+      });
+      fig.addEventListener('pointerleave', function () {
+        st.hover = false; st.meshTarget = 0; hero.classList.remove('is-lensing'); setTag(false); kick();
+      });
+    }
+    return {
+      /* touch: show the mesh for a moment after a tap */
+      flash: function () {
+        if (!ready) return;
+        st.meshTarget = 1; hero.classList.add('is-lensing'); kick();
+        clearTimeout(st.flashT);
+        st.flashT = setTimeout(function () { st.meshTarget = 0; hero.classList.remove('is-lensing'); kick(); }, 2200);
+      }
+    };
   }
 
   /* touch: tapping the portrait replays a one-shot scan (the lens equivalent) */
@@ -219,7 +389,7 @@
       .to(scan, { opacity: 0, duration: 0.3 })
       .to(edges, { opacity: 0, duration: 0.5, onComplete: function () { edges.style.clipPath = 'inset(50% 50% 50% 50%)'; } }, '<');
   }
-  if (!X.fine) fig.addEventListener('click', function () { scanOnce(0.9); });
+  if (!X.fine) fig.addEventListener('click', function () { scanOnce(0.9); if (fx) fx.flash(); });
 
   /* ---------------------------------------------------------------- 4. first-visit intro (≤1.3 s, skippable) */
   function runIntro() {
@@ -294,7 +464,7 @@
   Promise.race([imgReady, new Promise(function (r) { setTimeout(r, 900); })]).then(function () {
     buildEdges();
     runIntro();
-    wireLens();
+    fx = wireFx();
     X.intro.then(function () { startRoles(); if (!stacked()) scrollOut(); });
   });
   document.addEventListener('x:theme', buildEdges);
