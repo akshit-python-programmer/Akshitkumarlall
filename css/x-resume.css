@@ -1,0 +1,69 @@
+/* ==========================================================================
+   x-resume — "the paper version": two A4 sheets on the desk; the front one is
+   run through the CV scanner (sweep line + detection boxes on each section).
+   Markup: index.html <!-- x:resume -->. Behaviour: js/x-resume.js.
+   ========================================================================== */
+
+.x-rs-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 32px var(--x-col-gap, 24px); align-items: center; }
+.x-rs-copy { grid-column: 1 / span 6; display: flex; flex-direction: column; gap: 28px; }
+.x-rs-stack-wrap { grid-column: 8 / -1; }
+
+/* facts row — numbers come straight from the PDF */
+.x-rs-facts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 0; border-top: 1px solid var(--x-line); border-bottom: 1px solid var(--x-line); }
+.x-rs-facts li { display: flex; flex-direction: column; gap: 6px; padding: 16px 22px 16px 0; }
+.x-rs-facts li + li { padding-left: 22px; border-left: 1px solid var(--x-line); }
+.x-rs-facts b { font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 800; font-stretch: 112%; letter-spacing: -0.04em; line-height: 1; color: var(--x-ink); text-transform: none; }
+.x-rs-cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.x-rs-note { color: var(--x-ink-3, var(--x-ink-2)); }
+
+/* ---- the desk: back sheet tilted right, front sheet tilted left ---- */
+.x-rs-stack {
+  position: relative; display: block; width: min(100%, 440px); margin-inline: auto; aspect-ratio: 760 / 1074;
+  color: inherit; text-decoration: none; outline: none;
+}
+.x-rs-sheet { display: block; width: 100%; height: 100%; object-fit: cover; background: #fbfaf7; border-radius: 3px; box-shadow: 0 1px 0 rgba(0,0,0,0.06), 0 24px 60px -18px rgba(0,0,0,0.55), 0 8px 18px -8px rgba(0,0,0,0.35); }
+.x-rs-back { position: absolute; inset: 0; transform: translate(9%, 4%) rotate(5deg); filter: brightness(0.92); transition: transform 0.7s var(--x-ease-out); }
+.x-rs-front { position: absolute; inset: 0; transform: rotate(-2.2deg); transition: transform 0.7s var(--x-ease-out); overflow: hidden; border-radius: 3px; }
+.x-rs-stack:hover .x-rs-front, .x-rs-stack:focus-visible .x-rs-front { transform: rotate(-0.6deg) translateY(-8px); }
+.x-rs-stack:hover .x-rs-back, .x-rs-stack:focus-visible .x-rs-back { transform: translate(13%, 6%) rotate(7.5deg); }
+.x-rs-stack:focus-visible .x-rs-front { box-shadow: 0 0 0 3px var(--x-accent); }
+
+/* page counter on the back sheet's visible corner */
+.x-rs-pg { position: absolute; right: -6%; bottom: 3%; z-index: 0; transform: rotate(5deg); color: var(--x-ink-2); }
+
+/* scan line: sweeps once when the sheet comes into view, again on hover */
+.x-rs-scan {
+  position: absolute; left: 0; right: 0; top: 0; height: 18%; z-index: 5; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 79, 31, 0.10) 70%, rgba(255, 79, 31, 0.55) 99%, var(--x-accent) 100%);
+  transform: translateY(-100%);
+}
+.x-rs-stack.is-scanning .x-rs-scan { animation: x-rs-sweep 2.2s cubic-bezier(0.45, 0, 0.55, 1) forwards; }
+@keyframes x-rs-sweep {
+  0% { opacity: 1; transform: translateY(-100%); }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(560%); }
+}
+
+/* detection boxes over each section of page 1 (positions in % of the sheet) */
+.x-rs-det { opacity: 0; transform: scale(1.03); transition: opacity 0.35s var(--x-ease-out), transform 0.5s var(--x-ease-snap); --x-rc: 10px; }
+.x-rs-det .x-det-tag { top: 6px; left: 6px; bottom: auto; margin: 0; }
+.x-rs-stack.is-scanned .x-rs-det { opacity: 1; transform: none; transition-delay: var(--d, 0s); }
+
+/* no JS / reduced motion: boxes simply shown */
+html:not(.x-motion) .x-rs-det { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .x-rs-det { opacity: 1; transform: none; }
+  .x-rs-scan { display: none; }
+  .x-rs-front, .x-rs-back { transition: none; }
+}
+
+@media (max-width: 960px) {
+  .x-rs-copy, .x-rs-stack-wrap { grid-column: 1 / -1; }
+  .x-rs-stack-wrap { padding: 8px 10% 24px 0; }
+}
+@media (max-width: 560px) {
+  .x-rs-facts { grid-template-columns: repeat(2, auto); }
+  .x-rs-facts li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .x-rs-facts li:nth-child(n+3) { border-top: 1px solid var(--x-line); }
+  .x-rs-cta .x-btn { flex: 1 1 100%; justify-content: center; }
+}
