@@ -21,7 +21,7 @@ Then open http://localhost:3000
 - js/video-manager.js: lazy-loading behavior for project videos
 - assets/previews/: short, compressed clips + poster frames used by project cards (full videos load only in the project modal)
 - projects.json: project card and modal data
-- css/x-meadow.css + js/x-meadow.js: the "Daydream" meadow outro after the contact section. three.js scene (loaded lazily from the importmap), driven by scroll progress, with a second contact block over the sky. Assets live in assets/meadow/: the boy cut-out, cloud bank and wind/birdsong loop are ElevenLabs generations; meadow-still.webp is a render of the final frame, used for reduced motion and devices without WebGL2. Add `?md-q=high|medium|low|static` to force a quality tier or the still.
+- css/x-world.css + js/x-world.js (with js/x-world-land.js for the terrain, road and tree layout, and js/x-world-drive.js for the car, signposts and trees): one three.js scene (loaded lazily from the importmap) behind About, Reviews, the life timeline, Résumé and Contact. Scrolling flies the camera out of a cloud bank over a valley, dives to the car, drives it past one signpost per milestone, parks it at a lookout, then crosses the meadow to a boy daydreaming in the grass. css/x-journey.css styles the timeline cards. Assets: the car is assets/cardrift/mazda_rx7_stylised.glb; assets/meadow/ holds the boy cut-out, cloud bank, wind/birdsong loop and engine loop (ElevenLabs generations) and meadow-still.webp, the still shown for reduced motion and devices without WebGL2. Add `?md-q=high|medium|low|static` to force a quality tier or the still.
 - robots.txt and sitemap.xml: search crawler access and public page URLs
 - 404.html: GitHub Pages not-found response
 

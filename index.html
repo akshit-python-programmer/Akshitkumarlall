@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="css/x-journey.css">
     <link rel="stylesheet" href="css/x-contact.css">
     <link rel="stylesheet" href="css/x-resume.css">
-    <link rel="stylesheet" href="css/x-meadow.css">
+    <link rel="stylesheet" href="css/x-world.css">
     <script type="importmap">
     {
       "imports": {
@@ -682,9 +682,43 @@
 </section>
 <!-- x:awards end -->
 <!-- x:about start -->
+<section id="skills" class="x-section x-stack" aria-labelledby="skillsTitle">
+  <div class="drift-guide skills-guide" id="skillsGuide" aria-hidden="true"><span id="skillsGuideText"></span><span class="drift-guide-caret" aria-hidden="true"></span></div>
+  <div class="s-max x-wrap">
+    <header class="x-sec-head">
+      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(03)</span><span>The stack — what I build with</span></p>
+      <div class="x-sec-head-row">
+        <h2 class="x-title" id="skillsTitle" data-x-reveal="lines">Tech stack</h2>
+        <p class="x-sub" data-x-reveal="up">Production tools I work with daily.</p>
+      </div>
+    </header>
+    <div class="x-stack-grid" data-x-reveal="stagger">
+      <div class="x-domain"><span class="x-domain-n">01</span><h3>Computer vision</h3><p>Detection, tracking &amp; recognition systems in production.</p><ul class="x-tags"><li class="x-tag">OpenCV</li><li class="x-tag">YOLO</li><li class="x-tag">MediaPipe</li><li class="x-tag">Object Detection</li><li class="x-tag">Face Recognition</li></ul></div>
+      <div class="x-domain"><span class="x-domain-n">02</span><h3>AI &amp; machine learning</h3><p>Training &amp; deploying machine-learning pipelines end to end.</p><ul class="x-tags"><li class="x-tag">TensorFlow</li><li class="x-tag">PyTorch</li><li class="x-tag">Scikit-learn</li><li class="x-tag">Deep Learning</li></ul></div>
+      <div class="x-domain"><span class="x-domain-n">03</span><h3>Full-stack web</h3><p>Django, Flask, React &amp; Firebase — shipped, live products.</p><ul class="x-tags"><li class="x-tag">Django</li><li class="x-tag">Flask</li><li class="x-tag">React</li><li class="x-tag">Firebase</li></ul></div>
+      <div class="x-domain"><span class="x-domain-n">04</span><h3>Hardware &amp; robotics</h3><p>Robotics, embedded systems &amp; CAD-driven builds.</p><ul class="x-tags"><li class="x-tag">Arduino</li><li class="x-tag">Fusion 360</li><li class="x-tag">Embedded</li><li class="x-tag">PCB Design</li></ul></div>
+    </div>
+    <div class="x-also" data-x-reveal="up"><p class="x-label">Python, end to end</p><ul class="x-tags"><li class="x-tag">NumPy</li><li class="x-tag">Pandas</li><li class="x-tag">Matplotlib</li><li class="x-tag">Pillow</li><li class="x-tag">SciPy</li><li class="x-tag">Pygame</li><li class="x-tag">Ursina</li></ul><p class="x-also-cap">…and whatever else the problem needs. If it can be built in Python, I can build it.</p></div>
+    <div class="x-also" data-x-reveal="up"><p class="x-label">Also ship with</p><ul class="x-tags"><li class="x-tag">C++</li><li class="x-tag">OpenGL</li><li class="x-tag">SQL</li><li class="x-tag">Git</li><li class="x-tag">Linux</li></ul></div>
+  </div>
+</section>
+<!-- x:world start -->
+<div class="x-world" id="world">
+  <div class="x-world-track" aria-hidden="true"><div class="x-world-stage">
+    <img class="x-md-still" src="assets/meadow/meadow-still.webp" alt="" width="1920" height="1080" loading="lazy" decoding="async">
+    <canvas class="x-md-gl"></canvas>
+    <div class="x-md-shade"></div>
+    <div class="x-md-veil"></div>
+    <p class="x-md-line x-md-line--1">Every big build starts as a daydream.</p>
+    <p class="x-md-line x-md-line--2">Somewhere between the clouds and the code.</p>
+    <div class="x-md-det"><i class="x-rc x-rc--tl"></i><i class="x-rc x-rc--tr"></i><i class="x-rc x-rc--bl"></i><i class="x-rc x-rc--br"></i><span class="x-det-tag">daydreaming · <span class="x-md-conf">0.98</span></span></div>
+  </div></div>
+  <div class="x-md-bank" aria-hidden="true"><img src="assets/meadow/cloudbank.webp" alt="" width="2048" height="1157" loading="lazy" decoding="async"></div>
+  <button class="x-md-sound" type="button" aria-pressed="false"><span class="x-md-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="x-md-sound-t">Hear the breeze</span></button>
+  <div class="x-world-gap x-world-gap--open" aria-hidden="true"></div>
 <section id="about" class="x-section x-about" aria-labelledby="aboutTitle">
   <div class="x-wrap">
-    <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(03)</span><span>About — builder by nature</span></p>
+    <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(04)</span><span>About — builder by nature</span></p>
     <div class="x-about-grid">
       <h2 class="x-about-line" id="aboutTitle" data-x-scrub>I started coding in class 6 and <span class="x-serif">never really stopped.</span> Today I'm building <span class="x-serif">Akyu,</span> a desktop assistant for ADHD brains.</h2>
       <figure class="x-about-fig" data-x-cursor="View">
@@ -713,32 +747,12 @@
     <p class="x-rules x-label" data-x-reveal="fade"><span>Finished &gt; perfect</span><i class="x-star" aria-hidden="true"></i><span>No pain, no gain</span><i class="x-star" aria-hidden="true"></i><span>Ponder till eureka</span><span class="x-rules-cap">— house rules, since class 6</span></p>
   </div>
 </section>
-<section id="skills" class="x-section x-stack" aria-labelledby="skillsTitle">
-  <div class="drift-guide skills-guide" id="skillsGuide" aria-hidden="true"><span id="skillsGuideText"></span><span class="drift-guide-caret" aria-hidden="true"></span></div>
-  <div class="s-max x-wrap">
-    <header class="x-sec-head">
-      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(03)</span><span>About — the stack</span></p>
-      <div class="x-sec-head-row">
-        <h2 class="x-title" id="skillsTitle" data-x-reveal="lines">Tech stack</h2>
-        <p class="x-sub" data-x-reveal="up">Production tools I work with daily.</p>
-      </div>
-    </header>
-    <div class="x-stack-grid" data-x-reveal="stagger">
-      <div class="x-domain"><span class="x-domain-n">01</span><h3>Computer vision</h3><p>Detection, tracking &amp; recognition systems in production.</p><ul class="x-tags"><li class="x-tag">OpenCV</li><li class="x-tag">YOLO</li><li class="x-tag">MediaPipe</li><li class="x-tag">Object Detection</li><li class="x-tag">Face Recognition</li></ul></div>
-      <div class="x-domain"><span class="x-domain-n">02</span><h3>AI &amp; machine learning</h3><p>Training &amp; deploying machine-learning pipelines end to end.</p><ul class="x-tags"><li class="x-tag">TensorFlow</li><li class="x-tag">PyTorch</li><li class="x-tag">Scikit-learn</li><li class="x-tag">Deep Learning</li></ul></div>
-      <div class="x-domain"><span class="x-domain-n">03</span><h3>Full-stack web</h3><p>Django, Flask, React &amp; Firebase — shipped, live products.</p><ul class="x-tags"><li class="x-tag">Django</li><li class="x-tag">Flask</li><li class="x-tag">React</li><li class="x-tag">Firebase</li></ul></div>
-      <div class="x-domain"><span class="x-domain-n">04</span><h3>Hardware &amp; robotics</h3><p>Robotics, embedded systems &amp; CAD-driven builds.</p><ul class="x-tags"><li class="x-tag">Arduino</li><li class="x-tag">Fusion 360</li><li class="x-tag">Embedded</li><li class="x-tag">PCB Design</li></ul></div>
-    </div>
-    <div class="x-also" data-x-reveal="up"><p class="x-label">Python, end to end</p><ul class="x-tags"><li class="x-tag">NumPy</li><li class="x-tag">Pandas</li><li class="x-tag">Matplotlib</li><li class="x-tag">Pillow</li><li class="x-tag">SciPy</li><li class="x-tag">Pygame</li><li class="x-tag">Ursina</li></ul><p class="x-also-cap">…and whatever else the problem needs. If it can be built in Python, I can build it.</p></div>
-    <div class="x-also" data-x-reveal="up"><p class="x-label">Also ship with</p><ul class="x-tags"><li class="x-tag">C++</li><li class="x-tag">OpenGL</li><li class="x-tag">SQL</li><li class="x-tag">Git</li><li class="x-tag">Linux</li></ul></div>
-  </div>
-</section>
 <!-- x:about end -->
 <!-- x:testimonials start -->
 <section id="testimonials" class="x-section x-reviews" aria-labelledby="rvTitle">
   <div class="x-wrap">
     <header class="x-sec-head">
-      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(04)</span><span>Client reviews — Fiverr</span></p>
+      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(05)</span><span>Client reviews — Fiverr</span></p>
       <div class="x-sec-head-row">
         <h2 class="x-title" id="rvTitle" data-x-reveal="lines">What clients say</h2>
         <div class="x-rv-meta" data-x-reveal="up"><span class="x-rv-stars" role="img" aria-label="5 out of 5 stars"><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i></span><span class="x-label">5.0 rating · all verifiable</span></div>
@@ -761,12 +775,10 @@
 <section id="journey" aria-labelledby="journeyTitle">
   <div class="journey-wrap">
     <div class="journey-sticky">
-      <canvas id="driftCanvas" aria-hidden="true"></canvas>
-      <div class="drift-vignette" aria-hidden="true"></div>
       <div class="journey-header">
-        <p class="x-eyebrow"><span class="x-idx">(05)</span><span>Life timeline</span></p>
+        <p class="x-eyebrow"><span class="x-idx">(06)</span><span>Life timeline</span></p>
         <h2 id="journeyTitle">The drive so far</h2>
-        <p>Scroll through the timeline, or hold <kbd>W</kbd> / <kbd>S</kbd> to drive the car between milestones.</p>
+        <p>Scroll through the timeline<span class="jr-3d-only">, or hold <kbd>W</kbd> / <kbd>S</kbd> to drive the car between milestones</span>.</p>
       </div>
       <div class="drift-events">
         <article class="drift-event" data-i="0"><span class="drift-ev-num">01</span><i class="fas fa-baby drift-ev-ic" aria-hidden="true"></i><span class="drift-ev-year">2007</span><span class="drift-ev-tag">Where it all began</span><h3>Born in Ranchi, Jharkhand</h3><p>Born and raised in Ranchi — the city of waterfalls. Started tinkering with electronics and computers at a young age.</p></article>
@@ -789,7 +801,7 @@
 <section id="resume" class="x-section x-resume" aria-labelledby="resumeTitle">
   <div class="x-wrap">
     <header class="x-sec-head">
-      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(06)</span><span>Résumé — the paper version</span></p>
+      <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(07)</span><span>Résumé — the paper version</span></p>
       <div class="x-sec-head-row">
         <h2 class="x-title" id="resumeTitle" data-x-reveal="lines">Résumé</h2>
       </div>
@@ -827,11 +839,12 @@
   </div>
 </section>
 <!-- x:resume end -->
+  <div class="x-world-gap x-world-dream" aria-hidden="true"></div>
 <!-- x:contact start -->
 <section id="contact" class="x-section x-contact" aria-labelledby="ctTitle">
   <div class="x-wrap">
-    <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(07)</span><span>Contact</span></p>
-    <h2 class="x-ct-title" id="ctTitle" data-x-reveal="up">Let's build <span class="x-serif">something</span> <span class="x-ct-target">real.<span class="x-ct-box" aria-hidden="true"><i class="x-rc x-rc--tl"></i><i class="x-rc x-rc--tr"></i><i class="x-rc x-rc--bl"></i><i class="x-rc x-rc--br"></i><span class="x-det-tag">target · locked</span></span></span></h2>
+    <p class="x-eyebrow" data-x-reveal="fade"><span class="x-idx">(08)</span><span>Contact</span></p>
+    <h2 class="x-ct-title" id="ctTitle" data-x-reveal="up"><span class="x-serif x-ct-kick">Got a daydream?</span> Let's build <span class="x-serif">something</span> <span class="x-ct-target">real.<span class="x-ct-box" aria-hidden="true"><i class="x-rc x-rc--tl"></i><i class="x-rc x-rc--tr"></i><i class="x-rc x-rc--bl"></i><i class="x-rc x-rc--br"></i><span class="x-det-tag">target · locked</span></span></span></h2>
     <div class="x-ct-row" data-x-reveal="up">
       <div class="x-ct-intro">
         <div class="contact-portrait-photo x-ct-avatar" id="contactPortrait" role="button" tabindex="0" aria-label="Akshit Kumar Lall. Press to say hello."><img src="assets/x/contact-avatar.webp" alt="" width="160" height="242" loading="lazy" decoding="async"></div>
@@ -857,7 +870,7 @@
         <div class="x-field fg-g"><label class="x-field-label f-lbl" for="cfMsg">Message</label><textarea class="x-textarea f-ta" id="cfMsg" name="message" placeholder="Hi Akshit, I'd love to discuss a project idea…" required></textarea></div>
         <button type="submit" class="f-sub x-btn x-btn--accent x-btn--block"><span class="x-btn-in">Send message <svg class="x-ico x-ico--e" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></span></button>
       </form>
-      <div data-x-reveal="up">
+      <div class="x-ct-aside" data-x-reveal="up">
         <ul class="x-ct-links">
           <li><a href="mailto:akshitkumarlal@gmail.com"><span class="x-label">Email</span><span class="x-ct-v">akshitkumarlal@gmail.com</span><svg class="x-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a></li>
           <li><a href="https://github.com/akshit-python-programmer" target="_blank" rel="noopener noreferrer"><span class="x-label">GitHub</span><span class="x-ct-v">akshit-python-programmer</span><svg class="x-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a></li>
@@ -875,33 +888,8 @@
   </div>
 </section>
 <!-- x:contact end -->
-<!-- x:meadow start -->
-<section id="meadow" class="x-meadow" aria-labelledby="mdTitle">
-  <div class="x-md-bank" aria-hidden="true"><img src="assets/meadow/cloudbank.webp" alt="" width="2048" height="1157" loading="lazy" decoding="async"></div>
-  <div class="x-md-track">
-    <div class="x-md-stage">
-      <img class="x-md-still" src="assets/meadow/meadow-still.webp" alt="A boy lying in a windy meadow, watching big white clouds drift over rolling green hills" width="1920" height="1080" loading="lazy" decoding="async">
-      <canvas class="x-md-gl" aria-hidden="true"></canvas>
-      <div class="x-md-shade" aria-hidden="true"></div>
-      <div class="x-md-veil" aria-hidden="true"></div>
-      <p class="x-md-line x-md-line--1" aria-hidden="true">Every big build starts as a daydream.</p>
-      <p class="x-md-line x-md-line--2" aria-hidden="true">Somewhere between the clouds and the code.</p>
-      <div class="x-md-det" aria-hidden="true"><i class="x-rc x-rc--tl"></i><i class="x-rc x-rc--tr"></i><i class="x-rc x-rc--bl"></i><i class="x-rc x-rc--br"></i><span class="x-det-tag">daydreaming · <span class="x-md-conf">0.98</span></span></div>
-      <div class="x-md-content">
-        <p class="x-md-eyebrow"><span class="x-idx">(08)</span><span>Daydream</span></p>
-        <h2 class="x-md-title" id="mdTitle"><span class="x-serif">Got a daydream?</span> Let&rsquo;s build it.</h2>
-        <p class="x-md-lead">Tell me what you&rsquo;re dreaming up. I&rsquo;d love to hear it.</p>
-        <div class="x-md-actions">
-          <a class="x-md-btn x-md-btn--main" href="mailto:akshitkumarlal@gmail.com">Say hello <svg class="x-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a>
-          <a class="x-md-btn" href="https://linkedin.com/in/akshitkumarlall" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-          <a class="x-md-btn" href="https://github.com/akshit-python-programmer" target="_blank" rel="noopener noreferrer">GitHub</a>
-        </div>
-      </div>
-      <button class="x-md-sound" type="button" aria-pressed="false"><span class="x-md-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="x-md-sound-t">Hear the breeze</span></button>
-    </div>
-  </div>
-</section>
-<!-- x:meadow end -->
+</div>
+<!-- x:world end -->
 </main>
 <div class="drift-guide portrait-guide" id="portraitGuide" aria-hidden="true"><span id="portraitGuideText"></span><span class="drift-guide-caret" aria-hidden="true"></span></div>
 <!-- x:projects:modal start -->
@@ -947,760 +935,7 @@
 <!-- x:shell:footer end -->
 <div class="x-grain" aria-hidden="true"></div>
 <script src="js/video-manager.js"></script>
-<script type="module" src="js/x-meadow.js"></script>
-<!-- x:journey:module start -->
-<script type="module">
-const journeySection = document.getElementById('journey');
-
-function journeyFallback(err) {
-  const message = err && err.message ? err.message : String(err);
-  window.__driftError = message;
-  console.warn('[drift-journey] static fallback:', message);
-  if (journeySection) {
-    journeySection.classList.remove('is-3d');
-    journeySection.classList.add('journey-static');
-  }
-}
-
-if (journeySection && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  journeySection.classList.add('journey-static');
-} else if (journeySection) {
-  const journeyObserver = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    journeyObserver.disconnect();
-    Promise.all([
-      import('three'),
-      import('three/addons/loaders/GLTFLoader.js'),
-      import('three/addons/environments/RoomEnvironment.js'),
-    ]).then(([THREE, { GLTFLoader }, { RoomEnvironment }]) => {
-      initializeJourney(THREE, GLTFLoader, RoomEnvironment);
-    }).catch(journeyFallback);
-  }, { rootMargin: '1200px 0px' });
-  journeyObserver.observe(journeySection);
-}
-
-function initializeJourney(THREE, GLTFLoader, RoomEnvironment) {
-
-const CONFIG = {
-  carUrl: 'assets/cardrift/mazda_rx7_stylised.glb',
-  trackUrl: 'assets/cardrift/airport_track_curve.glb',
-  smokeUrl: 'assets/cardrift/smoke.glb',
-  grassUrl: 'assets/cardrift/low_poly_grass.glb',
-  treeUrl: 'assets/cardrift/low_poly_trees.glb',
-  logUrl: 'assets/cardrift/log_low-poly_3d_model.glb',
-  schoolUrl: 'assets/cardrift/low_poly__school_building.glb',
-  audioUrl: 'assets/cardrift/car sound.mp3',
-  // Target car length in world units. Must stay in proportion to roadWidth — the
-  // camera sits 11.5 behind and smoke spawns 2.6 back, so ~5.5 is the tuned size.
-  // (Read 40.5 while the GLB's floor slab was being measured instead of the car,
-  // which scaled the car to this same ~5.5 by accident. See the loader below.)
-  carLength: 5.5,
-  carYaw: Math.PI,       // set to Math.PI if the car ever drives in reverse
-  carColor: 0xeceef2,    // fallback paint when the GLB ships with no colour data
-  roadWidth: 7,
-  smokeHeight: 2.8,      // size of an animated smoke puff
-  smokeRate: 0.08,       // seconds between smoke puffs while drifting (lower = denser)
-  maxVolume: 0.09,       // engine SFX volume ceiling (kept very subtle)
-};
-
-const ACCENTS = [0xffe066, 0x06d6a0];
-const SMOKE_TINTS = [0x8b7bff, 0x4dd4ff, 0xff6ec4];
-const UP = new THREE.Vector3(0, 1, 0);
-const markers = [];
-
-const section = document.getElementById('journey');
-const canvas = document.getElementById('driftCanvas');
-const wrap = section ? section.querySelector('.journey-wrap') : null;
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-function fail(err) {
-  window.__driftError = (err && err.message) ? err.message : String(err);
-  console.warn('[drift-journey] static fallback:', window.__driftError);
-  if (section) { section.classList.remove('is-3d'); section.classList.add('journey-static'); }
-}
-
-function boot() {
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { fail(e); return; }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-
-  const HIGH_END = (navigator.hardwareConcurrency || 2) >= 8
-    && (navigator.deviceMemory || 4) >= 4
-    && !window.matchMedia('(pointer:coarse)').matches;
-  let composer = null;
-
-  const scene = new THREE.Scene();
-  const DAY_SKY = 0xe9ebf1, NIGHT_SKY = 0x0c1020;
-  const SKY = new THREE.Color(DAY_SKY);
-  scene.background = SKY;
-  scene.fog = new THREE.Fog(SKY, 70, 200);
-  function applyTheme(theme) {
-    const dark = theme === 'dark';
-    SKY.setHex(dark ? NIGHT_SKY : DAY_SKY);
-    scene.fog.color.setHex(dark ? NIGHT_SKY : DAY_SKY);
-    renderer.toneMappingExposure = dark ? 0.95 : 1.08;
-    headlightBeams.forEach((b) => { b.intensity = dark ? 14 : 5; });
-  }
-  window.addEventListener('themechange', (e) => applyTheme(e.detail));
-
-  try {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  } catch (e) { console.warn('[drift-journey] env map failed', e); }
-
-  const camera = new THREE.PerspectiveCamera(48, 2, 0.1, 800);
-  camera.position.set(0, 9, 18);
-
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa2b2, 1.1));
-  const key = new THREE.DirectionalLight(0xffffff, 1.7);
-  key.position.set(14, 22, 10);
-  scene.add(key);
-  const rim = new THREE.DirectionalLight(0x8b7bff, 0.55);
-  rim.position.set(-12, 9, -14);
-  scene.add(rim);
-
-  if (HIGH_END) {
-    Promise.all([
-      import('three/addons/postprocessing/EffectComposer.js'),
-      import('three/addons/postprocessing/RenderPass.js'),
-      import('three/addons/postprocessing/UnrealBloomPass.js'),
-      import('three/addons/postprocessing/OutputPass.js'),
-    ]).then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }]) => {
-      const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-      const c = new EffectComposer(renderer);
-      c.setPixelRatio(renderer.getPixelRatio());
-      c.setSize(w, h);
-      c.addPass(new RenderPass(scene, camera));
-      c.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.55, 0.85));
-      c.addPass(new OutputPass());
-      composer = c;
-    }).catch(() => { composer = null; });
-  }
-
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 900),
-    new THREE.MeshStandardMaterial({ color: 0xcfd3db, roughness: 1, metalness: 0 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.015;
-  scene.add(ground);
-
-  const grid = new THREE.GridHelper(900, 180, 0xb6bcc8, 0xc7ccd6);
-  grid.material.opacity = 0.4;
-  grid.material.transparent = true;
-  scene.add(grid);
-
-  const ctrl = [
-    new THREE.Vector3(0, 0, 12),
-    new THREE.Vector3(-2, 0, -8),
-    new THREE.Vector3(-15, 0, -26),
-    new THREE.Vector3(-7, 0, -46),
-    new THREE.Vector3(11, 0, -64),
-    new THREE.Vector3(15, 0, -84),
-    new THREE.Vector3(3, 0, -102),
-    new THREE.Vector3(-13, 0, -120),
-    new THREE.Vector3(-5, 0, -140),
-    new THREE.Vector3(1, 0, -160),
-    // road continues winding past the final milestone — "the road ahead"
-    new THREE.Vector3(-9, 0, -182),
-    new THREE.Vector3(-3, 0, -206),
-    new THREE.Vector3(9, 0, -230),
-    new THREE.Vector3(4, 0, -256),
-    new THREE.Vector3(-2, 0, -282),
-  ];
-  const curve = new THREE.CatmullRomCurve3(ctrl, false, 'catmullrom', 0.5);
-
-  buildRoad(scene, curve, CONFIG.roadWidth);
-
-  // One station per .drift-event milestone card (falls back to 5 if the DOM changes)
-  const N = document.querySelectorAll('#journey .drift-event').length || 5;
-  const DRIVE_END = 0.62; // car drives 0..DRIVE_END of the road; the rest stretches ahead into the distance
-  const stationT = [];
-  for (let i = 0; i < N; i++) stationT.push(((i + 0.5) / N) * DRIVE_END);
-  stationT.forEach((t, i) => {
-    const p = curve.getPointAt(t);
-    const tan = curve.getTangentAt(t).normalize();
-    const side = new THREE.Vector3().crossVectors(tan, UP).normalize();
-    const marker = makeMarker(ACCENTS[i % ACCENTS.length]);
-    marker.position.copy(p).addScaledVector(side, CONFIG.roadWidth * 0.5 + 1.6);
-    marker.userData.spin = marker.children[1];
-    scene.add(marker);
-    markers.push(marker);
-  });
-
-  // Add school building to second checkpoint
-  new GLTFLoader().load(CONFIG.schoolUrl, (gltf) => {
-    try {
-      const school = gltf.scene;
-      const sz = new THREE.Vector3();
-      new THREE.Box3().setFromObject(school).getSize(sz);
-      const scale = 15.5 / (Math.max(sz.x, sz.y, sz.z) || 1);
-      school.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-      school.scale.setScalar(scale);
-
-      const t = stationT[3]; // DPS Patna checkpoint (4th milestone)
-      const p = curve.getPointAt(t);
-      const tan = curve.getTangentAt(t).normalize();
-      const side = new THREE.Vector3().crossVectors(tan, UP).normalize();
-
-      school.position.copy(p).addScaledVector(side, CONFIG.roadWidth * 0.5 + 4);
-      school.position.x -= 20;
-      school.position.z -= 10;
-      /* school.position.y = -1; */
-      school.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI / 2;
-      scene.add(school);
-    } catch (_) { /* school is optional */ }
-  }, undefined, () => { /* ignore */ });
-
-  const carRig = new THREE.Group();
-  scene.add(carRig);
-  const carModel = new THREE.Group();
-  carRig.add(carModel);
-
-  // ── Headlights ── two forward beams that pool light on the road ahead (very
-  // visible at night / in dark mode) plus little emissive lamps at the front.
-  // Parented to carRig so they track the car's position + steering. No shadows.
-  const headlightBeams = [];
-  (function addHeadlights() {
-    const grp = new THREE.Group();
-    const lampMat = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff0be, emissiveIntensity: 4 });
-    // Offsets are in carRig space (+Z forward) and sized against the real car:
-    // ~5.5 long, 2.6 wide, 2.7 tall — so the nose is at z≈2.75, not z≈18.
-    const lampGeo = new THREE.SphereGeometry(0.18, 14, 10);
-    for (const sx of [-0.85, 0.85]) {
-      const lamp = new THREE.Mesh(lampGeo, lampMat);
-      lamp.position.set(sx, 0.9, 2.5);         // car front (local +Z is forward)
-      grp.add(lamp);
-      const beam = new THREE.SpotLight(0xfff1c4, 5, 40, Math.PI / 7, 0.55, 1.1);
-      beam.position.set(sx, 1.0, 2.4);
-      beam.target.position.set(sx * 1.5, -0.4, 15); // light pool further down the road
-      grp.add(beam, beam.target);
-      headlightBeams.push(beam);
-    }
-    carRig.add(grp);
-  })();
-  applyTheme(document.documentElement.dataset.theme || 'light');
-
-  const smoke = new SmokeSystem(scene);
-
-  // Animated GLB smoke (preferred). Falls back to the sprite system if it fails to load.
-  let glbSmoke = null;
-  new GLTFLoader().load(CONFIG.smokeUrl, (g) => {
-    try {
-      const sz = new THREE.Vector3();
-      new THREE.Box3().setFromObject(g.scene).getSize(sz);
-      glbSmoke = new GltfSmoke(scene, g, CONFIG.smokeHeight / (sz.y || 1));
-    } catch (e) { console.warn('[drift-journey] smoke setup failed', e); }
-  }, undefined, (e) => { console.warn('[drift-journey] smoke model failed', e); });
-
-  let carReady = false;
-  const loader = new GLTFLoader();
-  loader.load(CONFIG.carUrl, (gltf) => {
-    const obj = gltf.scene;
-    // This GLB ships with the original asset's turntable floor baked in — a flat
-    // 9.56 x 9.56 slab ("Floor_Floor_0") around a car that is only 1.31 long. It has
-    // to go BEFORE we measure: it dominates the bounding box, so the scale factor
-    // gets derived from the floor instead of the car, and the slab then rides along
-    // with the car covering the road and everything beside it.
-    const floors = [];
-    obj.traverse((o) => { if (o.isMesh && /floor/i.test(o.name)) floors.push(o); });
-    if (floors.length) floors.forEach((f) => f.removeFromParent());
-    const box = new THREE.Box3().setFromObject(obj);
-    const size = new THREE.Vector3(); box.getSize(size);
-    const center = new THREE.Vector3(); box.getCenter(center);
-    const lengthAxisIsX = size.x > size.z;
-    const maxLen = Math.max(size.x, size.z) || 1;
-    const s = CONFIG.carLength / maxLen;
-    obj.scale.setScalar(s);
-    obj.position.set(-center.x * s, -box.min.y * s, -center.z * s);
-    obj.rotation.y = (lengthAxisIsX ? Math.PI / 2 : 0) + CONFIG.carYaw;
-    // This GLB ships with no colour data (all materials are unlit & black, no textures,
-    // no vertex colours), so it would render as a black blob. Give colourless materials a
-    // clean, lit car-paint. Materials that DO carry colour/textures are left untouched, so a
-    // properly-exported model just works.
-    const repaint = (mat, geom) => {
-      const colorless = mat && !mat.map && mat.color && mat.color.getHex() === 0x000000
-        && !(geom && geom.attributes && geom.attributes.color);
-      return colorless
-        ? new THREE.MeshStandardMaterial({ color: CONFIG.carColor, metalness: 0.4, roughness: 0.42 })
-        : mat;
-    };
-    obj.traverse((o) => {
-      if (!o.isMesh) return;
-      o.frustumCulled = false;
-      o.material = Array.isArray(o.material)
-        ? o.material.map((m) => repaint(m, o.geometry))
-        : repaint(o.material, o.geometry);
-    });
-    carModel.add(obj);
-    carReady = true;
-    section.classList.remove('is-loading');
-  }, undefined, (e) => {
-    console.warn('[drift-journey] car model failed to load', e);
-    section.classList.remove('is-loading');
-  });
-
-  loader.load(CONFIG.trackUrl, (gltf) => {
-    try {
-      const proto = gltf.scene;
-      const box = new THREE.Box3().setFromObject(proto);
-      const size = new THREE.Vector3(); box.getSize(size);
-      const s = 11 / (Math.max(size.x, size.z) || 1);
-      const spots = [
-        { p: new THREE.Vector3(34, 0, -30), r: 0.6 },
-        { p: new THREE.Vector3(-40, 0, -96), r: -1.1 },
-        { p: new THREE.Vector3(30, 0, -150), r: 2.2 },
-      ];
-      spots.forEach((sp) => {
-        const c = proto.clone(true);
-        c.scale.setScalar(s);
-        c.position.copy(sp.p);
-        c.position.y = 0.01;
-        c.rotation.y = sp.r;
-        c.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-        scene.add(c);
-      });
-    } catch (_) { /* scenery is optional */ }
-  }, undefined, () => { /* ignore */ });
-
-  // Roadside low-poly grass — scattered along both edges of the whole road for life.
-  new GLTFLoader().load(CONFIG.grassUrl, (gltf) => {
-    try {
-      const proto = gltf.scene;
-      const sz = new THREE.Vector3();
-      new THREE.Box3().setFromObject(proto).getSize(sz);
-      const base = 1.7 / (Math.max(sz.x, sz.y, sz.z) || 1);
-      // Keep frustum culling ON so only grass in the camera's view is drawn
-      // (most tufts are far down the road / off-screen) — big draw-call saving.
-      proto.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
-      const grp = new THREE.Group();
-      const sd = new THREE.Vector3();
-      for (let i = 0; i < 70; i++) {
-        const t = Math.random();
-        const pt = curve.getPointAt(t);
-        sd.crossVectors(curve.getTangentAt(t).normalize(), UP).normalize();
-        const sign = Math.random() < 0.5 ? -1 : 1;
-        const dist = CONFIG.roadWidth * 0.5 + 0.5 + Math.random() * 11;
-        const tuft = proto.clone(true);
-        tuft.scale.setScalar(base * (0.6 + Math.random() * 0.9));
-        tuft.position.copy(pt).addScaledVector(sd, sign * dist);
-        tuft.position.y = -4;
-        tuft.rotation.y = Math.random() * Math.PI * 2;
-        grp.add(tuft);
-      }
-      scene.add(grp);
-    } catch (_) { /* grass is optional */ }
-  }, undefined, () => { /* ignore */ });
-
-  // Roadside low-poly trees — scattered less frequently
-  new GLTFLoader().load(CONFIG.treeUrl, (gltf) => {
-    try {
-      const proto = gltf.scene;
-      const sz = new THREE.Vector3();
-      new THREE.Box3().setFromObject(proto).getSize(sz);
-      const base = 10.8 / (Math.max(sz.x, sz.y, sz.z) || 1);
-      // Cull off-screen trees too (default-on culling) to trim per-frame draws.
-      proto.traverse((o) => { if (o.isMesh) o.frustumCulled = true; });
-      const grp = new THREE.Group();
-      const sd = new THREE.Vector3();
-      for (let i = 0; i < 8; i++) {
-        const t = Math.random();
-        const pt = curve.getPointAt(t);
-        sd.crossVectors(curve.getTangentAt(t).normalize(), UP).normalize();
-        const sign = Math.random() < 0.5 ? -1 : 1;
-        const dist = CONFIG.roadWidth * 0.5 + 5 + Math.random() * 22;
-        const tree = proto.clone(true);
-        tree.scale.setScalar(base * (0.8 + Math.random() * 0.6));
-        tree.position.copy(pt).addScaledVector(sd, sign * dist);
-        tree.position.y = 0;
-        tree.rotation.y = Math.random() * Math.PI * 2;
-        grp.add(tree);
-      }
-      scene.add(grp);
-    } catch (_) { /* trees are optional */ }
-  }, undefined, () => { /* ignore */ });
-
-  const panels = Array.from(section.querySelectorAll('.drift-event'));
-  const dots = Array.from(section.querySelectorAll('.drift-dot'));
-  const barFill = section.querySelector('.drift-bar-fill');
-  let activeIdx = -1;
-  function syncOverlay(p) {
-    const idx = Math.min(N - 1, Math.max(0, Math.floor(p * N)));
-    if (idx !== activeIdx) {
-      activeIdx = idx;
-      panels.forEach((el, i) => el.classList.toggle('active', i === idx));
-      dots.forEach((el, i) => el.classList.toggle('active', i <= idx));
-    }
-    if (barFill) barFill.style.transform = `scaleY(${Math.max(0.001, p)})`;
-  }
-
-  const audio = setupAudio();
-
-  function resize() {
-    const w = canvas.clientWidth || canvas.offsetWidth;
-    const h = canvas.clientHeight || canvas.offsetHeight;
-    if (!w || !h) return;
-    renderer.setSize(w, h, false);
-    if (composer) composer.setSize(w, h);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-  }
-
-  // Switch to 3D mode first (reveals + sizes the canvas), then measure.
-  section.classList.add('is-3d', 'is-loading');
-  window.addEventListener('resize', resize, { passive: true });
-  resize();
-
-  const hint = section.querySelector('.drift-hint');
-  const hideHint = () => { if (hint) hint.classList.add('hide'); };
-  const hintTimer = window.setTimeout(hideHint, 4000);
-  window.addEventListener('scroll', () => {
-    window.clearTimeout(hintTimer);
-    hideHint();
-  }, { once: true, passive: true });
-
-  const tan = new THREE.Vector3(), tanAhead = new THREE.Vector3(), side = new THREE.Vector3();
-  const camTarget = new THREE.Vector3(), look = new THREE.Vector3();
-  const rearL = new THREE.Vector3(), rearR = new THREE.Vector3();
-  let curP = 0, lastP = 0, curVel = 0, velSmooth = 0, prevT = performance.now(), raf = 0, glbAcc = 0;
-
-  function progress() {
-    const rect = wrap.getBoundingClientRect();
-    const scrollable = wrap.offsetHeight - window.innerHeight;
-    if (scrollable <= 0) return 0;
-    return Math.min(Math.max(-rect.top / scrollable, 0), 1);
-  }
-
-  // Critically-damped follow toward the scroll target → smooth ease in AND out,
-  // so the car never snaps/instantly accelerates when you start or stop scrolling.
-  function smoothDamp(cur, target, smoothTime, dt) {
-    const omega = 2 / smoothTime;
-    const x = omega * dt;
-    const exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-    const change = cur - target;
-    const temp = (curVel + omega * change) * dt;
-    curVel = (curVel - omega * temp) * exp;
-    return target + (change + temp) * exp;
-  }
-
-  function step(dt, targetP, doRender) {
-    // Stronger critically-damped follow → the car glides into each milestone
-    // instead of tracking raw scroll pixel-for-pixel (which reads as jitter).
-    curP = smoothDamp(curP, targetP, 0.32, dt);
-    const vel = Math.abs(curP - lastP) / Math.max(dt, 0.0001);
-    lastP = curP;
-    // Low-pass the velocity so drift intensity + engine audio don't flicker
-    // frame-to-frame on uneven scroll.
-    velSmooth += (vel - velSmooth) * Math.min(1, dt * 4);
-
-    const p = Math.min(Math.max(curP, 0.0002), 0.9998);
-    const carT = p * DRIVE_END;
-    const pos = curve.getPointAt(carT);
-    curve.getTangentAt(carT, tan).normalize();
-    curve.getTangentAt(Math.min(0.9999, carT + 0.01), tanAhead).normalize();
-    const heading = Math.atan2(tan.x, tan.z);
-    let dH = Math.atan2(tanAhead.x, tanAhead.z) - heading;
-    while (dH > Math.PI) dH -= 2 * Math.PI;
-    while (dH < -Math.PI) dH += 2 * Math.PI;
-    const driftSign = Math.sign(dH) || 1;
-    const drift = Math.min(1, Math.abs(dH) * 9 * (0.45 + Math.min(1, velSmooth * 1.4)));
-
-    carRig.position.copy(pos);
-    carRig.position.y += 0.02;
-    carRig.rotation.y = heading + driftSign * drift * 0.55;
-    carRig.rotation.z = -driftSign * drift * 0.13;
-
-    camTarget.copy(tan).multiplyScalar(-11.5).add(pos);
-    camTarget.y = pos.y + 5.6;
-    camera.position.lerp(camTarget, Math.min(1, dt * 3.4));
-    look.copy(pos); look.y += 1.1;
-    camera.lookAt(look);
-
-    if (carReady && drift > 0.07) {
-      side.crossVectors(tan, UP).normalize();
-      if (glbSmoke) {
-        glbAcc += dt;
-        if (glbAcc >= CONFIG.smokeRate) {
-          glbAcc = 0;
-          const off = (Math.random() - 0.5) * 2.4;
-          rearL.copy(pos).addScaledVector(tan, -2.6).addScaledVector(side, off);
-          rearR.set(-tan.x, 0.35, -tan.z).normalize(); // backward + slightly up → low horizontal trail
-          glbSmoke.spawn(rearL, rearR);
-        }
-      } else {
-        rearL.copy(pos).addScaledVector(tan, -2.0).addScaledVector(side, -0.95);
-        rearR.copy(pos).addScaledVector(tan, -2.0).addScaledVector(side, 0.95);
-        smoke.emit(rearL, tan, drift);
-        smoke.emit(rearR, tan, drift);
-      }
-    }
-    if (glbSmoke) glbSmoke.update(dt); else smoke.update(dt);
-
-    for (const m of markers) { m.userData.spin.rotation.y += dt * 0.8; }
-
-    syncOverlay(curP);
-    audio.update(doRender && velSmooth > 0.012, dt);
-
-    if (doRender) { if (composer) composer.render(); else renderer.render(scene, camera); }
-  }
-
-  function loop() {
-    raf = requestAnimationFrame(loop);
-    const rect = section.getBoundingClientRect();
-    const visible = rect.bottom > 0 && rect.top < window.innerHeight;
-    if (!visible) {
-      // Section off-screen: skip all curve math + rendering. Keep the loop
-      // alive (cheap) and just hold the audio paused. Reset the clock so we
-      // don't get a huge dt spike the frame it scrolls back into view.
-      audio.update(false, 0.016);
-      prevT = performance.now();
-      return;
-    }
-    const now = performance.now();
-    let dt = (now - prevT) / 1000; prevT = now;
-    if (dt > 0.05) dt = 0.05;
-    step(dt, progress(), true);
-  }
-  loop();
-
-  window.__driftDebug = () => ({
-    ready: carReady,
-    progress: +curP.toFixed(3),
-    calls: renderer.info.render.calls,
-    triangles: renderer.info.render.triangles,
-    canvas: [canvas.clientWidth, canvas.clientHeight],
-    glbSmoke: !!glbSmoke,
-    smokeAlive: glbSmoke ? glbSmoke.aliveCount() : smoke.aliveCount(),
-  });
-  // Verification hook: render one frame at a given progress, bypassing rAF.
-  window.__driftTick = (p) => {
-    const tp = (typeof p === 'number') ? p : progress();
-    curP = tp; lastP = tp;
-    step(0.016, tp, true);
-    return window.__driftDebug();
-  };
-}
-
-function buildRoad(scene, curve, w) {
-  const seg = 600;
-  const rp = [], ri = [];
-  const lp = [], li = [];
-  const tmp = new THREE.Vector3();
-  const dashN = 100, lineW = 0.16;
-  for (let i = 0; i <= seg; i++) {
-    const t = i / seg;
-    const p = curve.getPointAt(t);
-    curve.getTangentAt(t, tmp).normalize();
-    const sd = new THREE.Vector3().crossVectors(tmp, UP).normalize();
-    rp.push(p.x - sd.x * w / 2, 0.012, p.z - sd.z * w / 2,
-            p.x + sd.x * w / 2, 0.012, p.z + sd.z * w / 2);
-    lp.push(p.x - sd.x * lineW / 2, 0.02, p.z - sd.z * lineW / 2,
-            p.x + sd.x * lineW / 2, 0.02, p.z + sd.z * lineW / 2);
-  }
-  for (let i = 0; i < seg; i++) {
-    const a = i * 2, b = i * 2 + 1, c = i * 2 + 2, d = i * 2 + 3;
-    ri.push(a, b, c, b, d, c);
-    if (Math.floor((i / seg) * dashN) % 2 === 0) li.push(a, b, c, b, d, c);
-  }
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  rg.setIndex(ri); rg.computeVertexNormals();
-  const road = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ color: 0x2b2d34, roughness: 0.96, metalness: 0 }));
-  road.renderOrder = 1;
-  scene.add(road);
-
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
-  lg.setIndex(li); lg.computeVertexNormals();
-  const line = new THREE.Mesh(lg, new THREE.MeshBasicMaterial({ color: 0xf4f6fa }));
-  line.renderOrder = 2;
-  scene.add(line);
-}
-
-function makeMarker(color) {
-  const g = new THREE.Group();
-  const post = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.07, 0.07, 2.6, 8),
-    new THREE.MeshStandardMaterial({ color: 0x222831, roughness: 0.8 })
-  );
-  post.position.y = 1.3;
-  g.add(post);
-  const orb = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(0.55, 0),
-    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.65, roughness: 0.35, flatShading: true })
-  );
-  orb.position.y = 2.8;
-  g.add(orb);
-  return g;
-}
-
-function makeSmokeTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  g.addColorStop(0, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.4, 'rgba(248,249,252,0.45)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-class SmokeSystem {
-  constructor(scene) {
-    this.max = 150;
-    this.parts = [];
-    this.cursor = 0;
-    const tex = makeSmokeTexture();
-    const group = new THREE.Group();
-    scene.add(group);
-    for (let i = 0; i < this.max; i++) {
-      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false });
-      const sp = new THREE.Sprite(mat);
-      sp.visible = false;
-      group.add(sp);
-      this.parts.push({ sp, life: 0, max: 1, vel: new THREE.Vector3(), start: 1, rot: 0 });
-    }
-  }
-  emit(pos, dir, intensity) {
-    const count = 1 + Math.floor(intensity * 2);
-    for (let k = 0; k < count; k++) {
-      const part = this.parts[this.cursor];
-      this.cursor = (this.cursor + 1) % this.max;
-      part.life = 0;
-      part.max = 0.7 + Math.random() * 0.6;
-      part.sp.position.copy(pos);
-      part.sp.position.x += (Math.random() - 0.5) * 0.4;
-      part.sp.position.z += (Math.random() - 0.5) * 0.4;
-      part.sp.position.y = 0.2;
-      part.vel.set((Math.random() - 0.5) * 1.3, 0.6 + Math.random() * 0.9, (Math.random() - 0.5) * 1.3)
-        .addScaledVector(dir, -(1.4 + Math.random() * 1.6));
-      part.start = 0.55 + Math.random() * 0.8;
-      part.rot = Math.random() * Math.PI;
-      part.sp.material.color.set(Math.random() > 0.82 ? SMOKE_TINTS[(Math.random() * SMOKE_TINTS.length) | 0] : 0xf1f3f7);
-      part.sp.visible = true;
-    }
-  }
-  update(dt) {
-    for (const part of this.parts) {
-      if (!part.sp.visible) continue;
-      part.life += dt;
-      const u = part.life / part.max;
-      if (u >= 1) { part.sp.visible = false; part.sp.material.opacity = 0; continue; }
-      part.vel.y *= (1 - 0.6 * dt);
-      part.vel.x *= (1 - 1.3 * dt);
-      part.vel.z *= (1 - 1.3 * dt);
-      part.sp.position.addScaledVector(part.vel, dt);
-      part.sp.scale.setScalar(part.start * (1 + u * 2.4));
-      part.sp.material.opacity = Math.sin(Math.min(1, u) * Math.PI) * 0.5;
-      part.sp.material.rotation = part.rot + u * 0.8;
-    }
-  }
-  aliveCount() { return this.parts.reduce((n, p) => n + (p.sp.visible ? 1 : 0), 0); }
-}
-
-// Pooled instances of the animated smoke GLB, dropped as a trail during drifts.
-class GltfSmoke {
-  constructor(scene, gltf, baseScale) {
-    this.max = 10;
-    this.pool = [];
-    this.cursor = 0;
-    const proto = gltf.scene;
-    const clip = (gltf.animations && gltf.animations[0]) || null;
-    for (let i = 0; i < this.max; i++) {
-      const inst = proto.clone(true); // not skinned, so a deep clone is fine
-      inst.visible = false;
-      const mats = [];
-      inst.traverse((o) => {
-        if (!o.isMesh) return;
-        o.frustumCulled = false;
-        o.castShadow = o.receiveShadow = false;
-        const arr = Array.isArray(o.material) ? o.material : [o.material];
-        const cloned = arr.map((m) => { const c = m.clone(); c.transparent = true; c.depthWrite = false; mats.push(c); return c; });
-        o.material = Array.isArray(o.material) ? cloned : cloned[0];
-      });
-      scene.add(inst);
-      const mixer = new THREE.AnimationMixer(inst);
-      const action = clip ? mixer.clipAction(clip) : null;
-      this.pool.push({ inst, mixer, action, mats, active: false, life: 0, max: 1, base: baseScale, startScale: baseScale });
-    }
-  }
-  spawn(pos, dir) {
-    const it = this.pool[this.cursor];
-    this.cursor = (this.cursor + 1) % this.max;
-    it.active = true;
-    it.life = 0;
-    it.max = 1.3 + Math.random() * 0.6;
-    it.inst.visible = true;
-    it.inst.position.set(pos.x, 0.15, pos.z);
-    // tilt the plume so its local +Y (rise axis) points along dir → low, horizontal trailing smoke
-    it.inst.quaternion.setFromUnitVectors(UP, dir);
-    it.startScale = it.base * (0.6 + Math.random() * 0.5);
-    it.inst.scale.setScalar(it.startScale * 0.5);
-    if (it.action) { it.action.reset(); it.action.timeScale = 1.3; it.action.play(); }
-  }
-  update(dt) {
-    for (const it of this.pool) {
-      if (!it.active) continue;
-      it.life += dt;
-      it.mixer.update(dt);
-      const u = it.life / it.max;
-      if (u >= 1) { it.active = false; it.inst.visible = false; if (it.action) it.action.stop(); continue; }
-      const op = Math.sin(Math.min(1, u) * Math.PI);
-      for (const m of it.mats) m.opacity = op;
-      it.inst.scale.setScalar(it.startScale * (0.5 + u * 1.1));
-    }
-  }
-  aliveCount() { return this.pool.reduce((n, p) => n + (p.active ? 1 : 0), 0); }
-}
-
-function setupAudio() {
-  const state = { audio: null, armed: false, cur: 0 };
-  try {
-    state.audio = new Audio(encodeURI(CONFIG.audioUrl));
-    state.audio.loop = false;          // play through once; resume from pause, restart only when finished
-    state.audio.preload = 'auto';
-    state.audio.volume = 0;
-  } catch (_) { /* no audio */ }
-  const arm = () => { state.armed = true; };
-  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) =>
-    window.addEventListener(ev, arm, { once: true, passive: true }));
-
-  // `moving` = the car is in motion. Play while moving (resuming from where it paused),
-  // pause when it stops, and only start the clip over once it has finished playing.
-  state.update = function (moving, dt) {
-    if (!state.audio) return;
-    const active = state.armed && moving;
-    state.cur += ((active ? 1 : 0) - state.cur) * Math.min(1, dt * 6);
-    state.audio.volume = Math.max(0, Math.min(CONFIG.maxVolume, state.cur * CONFIG.maxVolume));
-    if (active) {
-      if (state.audio.ended) { try { state.audio.currentTime = 0; } catch (_) {} }
-      if (state.audio.paused) { const pr = state.audio.play(); if (pr && pr.catch) pr.catch(() => {}); }
-    } else if (!state.audio.paused) {
-      state.audio.pause();             // keep position so the next move resumes, not restarts
-    }
-  };
-  return state;
-}
-
-// Kick off only after every declaration above is initialized (class declarations are not hoisted).
-if (!section || !canvas || !wrap) {
-  /* nothing to do */
-} else if (reduceMotion) {
-  section.classList.add('journey-static');
-} else {
-  try { boot(); }
-  catch (e) { fail(e); }
-}
-}
-</script>
-<!-- x:journey:module end -->
+<script type="module" src="js/x-world.js"></script>
 <!-- x:contact:jsonld start -->
 <script type="application/ld+json">
 {

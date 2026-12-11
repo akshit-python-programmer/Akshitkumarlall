@@ -1,110 +1,63 @@
 /* =====================================================================
-   x-meadow.js — MEADOW group (#meadow): the windy noon meadow you scroll down into.
-   three.js (importmap, lazy) on top of the site's Lenis scroll. The camera flies out
-   of a cloud, glides over rolling hills, finds a boy cloud-gazing in the grass, drops
-   into his point of view and the second contact block fades in over the sky.
-   Everything is procedural except two ElevenLabs assets: the boy (boy.webp, a
-   transparent illustration lifted into a relief mesh) and the wind + birdsong loop
-   (meadow-air.mp3, opt-in). Shaders work in display (sRGB) space: no tone mapping,
-   no colour-space chunks, textures as NoColorSpace, colours as raw sRGB triplets.
-   Static fallback (.md-static): reduced motion, no WebGL2, software GL, CDN failure.
+   x-world.js — WORLD group (#world): one windy noon world behind About → Reviews →
+   Journey → Résumé → Contact. three.js (importmap, lazy) on the site's Lenis scroll.
+   The camera flies out of a cloud over a valley (About), rises among the clouds
+   (Reviews), dives to a coral RX-7 waiting on a country road and drives it past
+   eight milestone signposts (Journey), parks at a lookout (Résumé), walks over to a
+   boy cloud-gazing in the grass, drops into his point of view (Contact).
+   Pieces: x-world-land.js (terrain + road maths), x-world-drive.js (car, trees,
+   signposts). ElevenLabs assets: the boy (boy.webp), the cloud bank, the wind +
+   birdsong loop and the engine cruise loop (both opt-in sound).
+   Shaders work in display (sRGB) space: no tone mapping, no colour-space chunks,
+   textures as NoColorSpace, colours as raw sRGB triplets. The GLB car and signposts
+   use three's lit materials (linear → sRGB at output), which mix in fine.
+   Static fallback (.w-static): reduced motion, no WebGL2, software GL, CDN failure.
    ?md-q=high|medium|low forces a tier (and allows software GL), ?md-q=static the still.
-   The scene is a scroll-progress-driven module so it can later sit behind other sections.
    ===================================================================== */
-
-/* ---------- tiny helpers ---------- */
-const TAU = Math.PI * 2;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-function mulberry(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-const nextTask = () => new Promise((r) => setTimeout(r, 0));
+import {
+  TAU, clamp, lerp, smooth, easeInOut, mulberry, nextTask, SUN, WIND, BOY, height, normalAt, vnoise2,
+  ROAD, ROAD_HW, PATCH, DRIVE, roadQuery, roadH, roadAt, heightR, placeTrees,
+} from './x-world-land.js';
+import { makeGroundShadows, buildTrees, signSpots, buildSigns, addCarLighting, loadCar } from './x-world-drive.js';
 
 const TIERS = {
-  high:   { grass: 150000, flowers: 2600, pollen: 420, dpr: 1.75, msaa: true,  shadowEvery: 2, cloudOct: 2 },
-  medium: { grass: 80000,  flowers: 1500, pollen: 260, dpr: 1.5,  msaa: true,  shadowEvery: 3, cloudOct: 2 },
-  low:    { grass: 36000,  flowers: 700,  pollen: 150, dpr: 1.0,  msaa: false, shadowEvery: 4, cloudOct: 2 },
+  high:   { grass: 150000, flowers: 2600, pollen: 420, dpr: 1.75, msaa: true,  shadowEvery: 2, cloudOct: 2, road: [6.0, 1.6], trees: 150 },
+  medium: { grass: 80000,  flowers: 1500, pollen: 260, dpr: 1.5,  msaa: true,  shadowEvery: 3, cloudOct: 2, road: [3.4, 1.0], trees: 110 },
+  low:    { grass: 36000,  flowers: 700,  pollen: 150, dpr: 1.0,  msaa: false, shadowEvery: 4, cloudOct: 2, road: [2.4, 0.6], trees: 70 },
 };
+const DIVE_V = 0.9;              // screens of journey scroll spent diving down to the car before it rolls
 
-/* ---------- world layout (metres; boy at the origin, head uphill toward +z, gazing toward -z) ---------- */
-const SUN = [0.551, 0.702, 0.451];       // behind-right of the final view: clouds lit on their faces
-const WIND = [1, 0];                       // left → right in the final view
-const BOY = { yaw: -0.14, len: 1.41 };
-// gaussian hills [cx, cz, sigma, height]
-const BUMPS = [
-  [0, 58, 125, 30],          // the boy's hill
-  [430, -900, 380, 95],      // far right
-  [-720, -1500, 460, 118],   // far left
-  [-260, -300, 120, 12],     // knoll in the valley
-  [300, -420, 150, 20],
-  [-480, 160, 170, 30],
-  [210, 380, 130, 22],
-  [1300, -2300, 650, 170],
-  [-1700, -2600, 700, 190],
-  [0, -3500, 900, 160],
-  [-1500, 600, 500, 80],
-  [1500, 400, 520, 90],
-  [-300, 900, 380, 60],
-];
-function hash2(ix, iz) {
-  let h = (Math.imul(ix, 374761393) + Math.imul(iz, 668265263)) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  h ^= h >>> 16;
-  return (h >>> 0) / 4294967296;
-}
-function vnoise2(x, z) {
-  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz;
-  const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
-  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
-  return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
-}
-function height(x, z) {
-  let h = 0;
-  for (let i = 0; i < BUMPS.length; i++) {
-    const b = BUMPS[i], dx = x - b[0], dz = z - b[1];
-    h += b[3] * Math.exp(-(dx * dx + dz * dz) / (2 * b[2] * b[2]));
-  }
-  h += (vnoise2(x / 520 + 3.1, z / 520 - 1.7) - 0.5) * 22;
-  h += (vnoise2(x / 190 - 5.3, z / 190 + 2.2) - 0.5) * 6;
-  return h;
-}
-function normalAt(x, z, e) {
-  const hx = (height(x + e, z) - height(x - e, z)) / (2 * e);
-  const hz = (height(x, z + e) - height(x, z - e)) / (2 * e);
-  const l = Math.hypot(hx, 1, hz);
-  return [-hx / l, 1 / l, -hz / l];
-}
-
-/* ---------- boot: decide 3D vs still, wire scroll + overlays ---------- */
-function boot(section) {
-  const track = section.querySelector('.x-md-track');
-  const stage = section.querySelector('.x-md-stage');
-  const canvas = section.querySelector('.x-md-gl');
-  const bank = section.querySelector('.x-md-bank');
-  const veil = section.querySelector('.x-md-veil');
-  const lines = Array.from(section.querySelectorAll('.x-md-line'));
-  const det = section.querySelector('.x-md-det');
-  const conf = section.querySelector('.x-md-conf');
-  const content = section.querySelector('.x-md-content');
-  const soundBtn = section.querySelector('.x-md-sound');
-  const soundTxt = section.querySelector('.x-md-sound-t');
+/* ---------- boot: decide 3D vs still, measure the page, wire scroll + overlays ---------- */
+function boot(world) {
+  const stage = world.querySelector('.x-world-stage');
+  const canvas = stage.querySelector('.x-md-gl');
+  const bank = world.querySelector('.x-md-bank');
+  const veil = stage.querySelector('.x-md-veil');
+  const shade = stage.querySelector('.x-md-shade');
+  const lines = Array.from(stage.querySelectorAll('.x-md-line'));
+  const det = stage.querySelector('.x-md-det');
+  const conf = stage.querySelector('.x-md-conf');
+  const soundBtn = world.querySelector('.x-md-sound');
+  const soundTxt = world.querySelector('.x-md-sound-t');
+  const el = {
+    about: document.getElementById('about'), rev: document.getElementById('testimonials'),
+    journey: document.getElementById('journey'), res: document.getElementById('resume'),
+    dream: world.querySelector('.x-world-dream'), contact: document.getElementById('contact'),
+  };
+  const wrap = el.journey.querySelector('.journey-wrap');
+  const cards = Array.from(el.journey.querySelectorAll('.drift-event'));
+  const dots = Array.from(el.journey.querySelectorAll('.drift-dot'));
+  const barFill = el.journey.querySelector('.drift-bar-fill');
+  const txt = (c, q) => { const e = c.querySelector(q); return e ? e.textContent.trim() : ''; };
+  const milestones = cards.map((c) => ({ num: txt(c, '.drift-ev-num'), year: txt(c, '.drift-ev-year'), title: txt(c, 'h3') }));
   const X = () => window.X || {};
 
   const qs = new URLSearchParams(location.search);
   const forced = (qs.get('md-q') || '').toLowerCase();
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const snap = qs.has('md-snap');   // debug: no camera easing (screenshots)
-  const capture = qs.has('md-capture');   // debug: frame-stepped rendering for video/stills (window.__meadowStep)
+  const snap = qs.has('md-snap');         // debug: no camera easing (screenshots)
+  const capture = qs.has('md-capture');   // debug: frame-stepped rendering for video/stills (window.__worldStep)
+  let capDt = 1 / 30;
 
   function refreshScroll() {
     requestAnimationFrame(() => { const ST = X().ScrollTrigger || window.ScrollTrigger; if (ST) ST.refresh(); });
@@ -112,9 +65,12 @@ function boot(section) {
   let dead = false;
   function toStatic(why) {
     dead = true;
-    section.classList.remove('is-3d', 'md-live', 'md-content-in', 'md-sound-ready');
-    section.classList.add('md-static');
-    window.__meadow = { mode: 'static', why: String(why) };
+    world.classList.remove('is-3d', 'w-live', 'w-sound-ready');
+    world.classList.add('w-static');
+    el.journey.classList.remove('is-3d');
+    el.journey.classList.add('journey-static');
+    cards.forEach((c) => c.classList.add('active'));
+    window.__world = window.__meadow = { mode: 'static', why: String(why) };
     refreshScroll();
   }
 
@@ -123,18 +79,44 @@ function boot(section) {
   if (!probe.ok) { toStatic('no-webgl2'); return; }
   if (probe.software && !TIERS[forced]) { toStatic('software-gl'); return; }
   const tierName = TIERS[forced] ? forced : pickTier(probe);
-  section.classList.add('is-3d');
-  window.__meadow = { mode: '3d', tier: tierName, gpu: probe.renderer, ready: false };
+  world.classList.add('is-3d', 'w-tier-' + tierName);
+  el.journey.classList.add('is-3d');
+  window.__world = window.__meadow = { mode: '3d', tier: tierName, gpu: probe.renderer, ready: false };
   refreshScroll();
 
+  /* page anchors, in px from the world's top (the camera is keyed to them) */
+  const A = { top: 0, V: 800, about: 800, rev: 2400, wrap0: 4000, wrap1: 9600, res: 10400, dream0: 11400, dreamH: 2000, contact: 13400, end: 14400 };
+  window.__world.A = A;
+  let w3 = null;
+  function measure() {
+    const wr = world.getBoundingClientRect();
+    const off = (e) => e.getBoundingClientRect().top - wr.top;
+    A.V = stage.clientHeight || window.innerHeight;
+    A.top = wr.top + window.scrollY;
+    A.about = off(el.about); A.rev = off(el.rev);
+    A.wrap0 = off(wrap); A.wrap1 = A.wrap0 + Math.max(A.V, wrap.offsetHeight - A.V);
+    A.res = off(el.res); A.dream0 = off(el.dream); A.dreamH = el.dream.offsetHeight; A.contact = off(el.contact);
+    A.end = Math.max(A.contact + 1, world.offsetHeight - A.V);
+    // where the journey card sits on screen, so the drive camera can frame the car clear of it
+    const evs = el.journey.querySelector('.drift-events'), stk = el.journey.querySelector('.journey-sticky');
+    if (evs && stk && stk.clientWidth) {
+      const er = evs.getBoundingClientRect(), sr = stk.getBoundingClientRect();
+      const tall = cards.reduce((m, c) => Math.max(m, c.offsetHeight), 0);
+      A.cardR = (er.right - sr.left) / stk.clientWidth;
+      A.cardT = (er.bottom - sr.top - tall) / stk.clientHeight;
+    }
+    if (w3) w3.setAnchors(A);
+  }
+  measure();
+  new ResizeObserver(() => measure()).observe(document.body);
+  window.addEventListener('resize', measure, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
   /* scroll + pointer state */
-  let pT = 0, pS = 0, bankT = 0, stageOn = false, active = false, world = null, raf = 0, last = 0;
-  let synced = false, forceContent = false, confAt = 0, lost = false;
+  let sT = 0, sS = 0, synced = false, stageOn = false, active = false, raf = 0, last = 0, confAt = 0, lost = false;
   const pointer = { tx: 0, ty: 0, cx: -1, cy: -1, lx: -1, ly: -1, speed: 0, px: null, py: null };
-  /* ambience: opt-in Web Audio loop, faded with visibility */
   const sound = makeSound(soundBtn, soundTxt);
-  /* a lost GPU context (tab backgrounded on mobile, driver reset) shows the still until three restores it */
-  canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.classList.remove('is-live'); section.classList.remove('md-live'); });
+  canvas.addEventListener('webglcontextlost', () => { lost = true; canvas.classList.remove('is-live'); world.classList.remove('w-live'); });
   canvas.addEventListener('webglcontextrestored', () => { lost = false; });
   window.addEventListener('pointermove', (e) => {
     pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
@@ -146,63 +128,91 @@ function boot(section) {
     pointer.px = e.clientX; pointer.py = e.clientY;
   }, { passive: true });
 
-  function measure() {
-    const r = track.getBoundingClientRect();
-    const vh = stage.clientHeight || window.innerHeight;
-    pT = clamp(-r.top / Math.max(1, r.height - vh), 0, 1);
-    bankT = clamp(1 - r.top / (vh * 1.7), 0, 1);
-    stageOn = r.top < window.innerHeight && r.bottom > 0;
-    const sTop = Math.min(Math.max(r.top, 0), r.bottom - vh);
-    pointer.lx = pointer.cx < 0 ? -1 : pointer.cx - r.left;
-    pointer.ly = pointer.cy < 0 ? -1 : pointer.cy - sTop;
-  }
-
   const cache = new WeakMap();
-  function setStyle(el, prop, val) {
-    let c = cache.get(el);
-    if (!c) { c = {}; cache.set(el, c); }
+  function setStyle(e, prop, val) {
+    let c = cache.get(e);
+    if (!c) { c = {}; cache.set(e, c); }
     if (c[prop] === val) return;
     c[prop] = val;
-    el.style[prop] = val;
+    e.style[prop] = val;
   }
-  function overlays(p) {
-    // the cloud bank billows up over the end of the contact section, then dissolves into the veil
-    const k = smooth(0.0, 0.07, p);
+  const knots = (s, ks) => {           // piecewise-smooth lookup over [s, value] pairs
+    if (s <= ks[0][0]) return ks[0][1];
+    for (let i = 0; i < ks.length - 1; i++) if (s < ks[i + 1][0]) return lerp(ks[i][1], ks[i + 1][1], smooth(ks[i][0], ks[i + 1][0], s));
+    return ks[ks.length - 1][1];
+  };
+  let cardIdx = -2, hinted = false;
+  function syncJourney(pd, onRoad) {
+    const n = cards.length;
+    const idx = onRoad ? Math.min(n - 1, Math.max(0, Math.floor(pd * n))) : -1;
+    if (idx !== cardIdx) {
+      cardIdx = idx;
+      cards.forEach((c, i) => c.classList.toggle('active', i === idx));
+      dots.forEach((d, i) => d.classList.toggle('active', i <= idx));
+    }
+    if (barFill) setStyle(barFill, 'transform', `scaleY(${Math.max(0.001, pd).toFixed(4)})`);
+    el.journey.classList.toggle('jr-rolling', onRoad && pd > 0.03);
+  }
+  function overlays(s) {
+    const V = A.V;
+    // the cloud bank billows up over the end of the stack section, then dissolves into the veil
+    const bankT = clamp(1 + sT / (V * 1.7), 0, 1);
+    const k = smooth(0, 0.3 * V, s);
     const sc = (0.86 + 0.26 * bankT) * (1 + 0.7 * k);
     setStyle(bank, 'transform', `translate3d(0,${((1 - bankT) * 24).toFixed(2)}vh,0) scale(${sc.toFixed(4)})`);
     setStyle(bank, 'opacity', (1 - k).toFixed(3));
     setStyle(bank, 'visibility', k >= 0.999 ? 'hidden' : 'visible');
-    // white "inside the cloud" veil the camera flies out of
-    setStyle(veil, 'opacity', (world ? 1 - smooth(0.03, 0.15, p) : (p > 0.02 ? 0.6 : 1)).toFixed(3));
-    lines[0].classList.toggle('is-on', p > 0.13 && p < 0.33);
-    lines[1].classList.toggle('is-on', p > 0.38 && p < 0.56);
-    if (capture) {   // transitions can't follow frame-stepping, so ramp the overlays from p directly
-      const win = (a, b, f = 0.02) => smooth(a - f, a + f, p) * (1 - smooth(b - f, b + f, p));
-      setStyle(lines[0], 'opacity', win(0.13, 0.33).toFixed(3));
-      setStyle(lines[1], 'opacity', win(0.38, 0.56).toFixed(3));
-      setStyle(content, 'opacity', smooth(0.865, 0.915, p).toFixed(3));
-      setStyle(det, 'opacity', win(0.632, 0.786, 0.008).toFixed(3));
+    setStyle(veil, 'opacity', (w3 ? 1 - smooth(0.02 * V, 0.42 * V, s) : 1 - smooth(0, 0.3 * V, s)).toFixed(3));
+    const d = s - A.dream0;
+    lines[0].classList.toggle('is-on', d > -0.12 * V && d < 0.66 * V);
+    lines[1].classList.toggle('is-on', d > 0.9 * V && d < 1.34 * V);
+    // a navy wash behind the copy, strongest where the text sits on the sky
+    const wash = knots(s, [[-V, 0.3], [A.about - 0.6 * V, 0.35], [A.about, 0.62], [A.rev - 0.7 * V, 0.6], [A.rev, 0.55], [A.wrap0 - 0.3 * V, 0.55],
+      [A.wrap0 + (DIVE_V + 0.1) * V, 0.45], [A.wrap0 + (DIVE_V + 0.5) * V, 0.2], [A.wrap1 - 0.2 * V, 0.2], [A.res, 0.6], [A.dream0 - 0.25 * V, 0.45],
+      [A.dream0 + 0.1 * V, 0.16], [A.dream0 + 1.5 * V, 0.25], [A.contact - 0.2 * V, 0.85], [A.end, 0.85]]);
+    setStyle(shade, 'opacity', wash.toFixed(3));
+    if (capture) {
+      const win = (a, b, f = 0.03 * V) => smooth(a - f, a + f, d) * (1 - smooth(b - f, b + f, d));
+      setStyle(lines[0], 'opacity', win(-0.12 * V, 0.66 * V).toFixed(3));
+      setStyle(lines[1], 'opacity', win(0.9 * V, 1.34 * V).toFixed(3));
+      setStyle(det, 'opacity', win(0.88 * V, 1.36 * V, 0.01 * V).toFixed(3));
     }
-    section.classList.toggle('md-content-in', p > 0.87 || forceContent || (!world && p > 0.3));
-    section.classList.toggle('md-sound-ready', !!world && p > 0.1);
+    const ready = !!w3 && s > 0.2 * V && s < A.end + 0.6 * V;
+    world.classList.toggle('w-sound-ready', ready);
+    const clear = s < A.about - 0.6 * V;   // only sky behind the button: About's copy is still below
+    if (ready && clear && !hinted) {        // the first time it shows up, the label slides out for a moment
+      hinted = true;
+      soundBtn.classList.add('is-hint');
+      setTimeout(() => soundBtn.classList.remove('is-hint'), 3800);
+    }
+    if (hinted && !clear) soundBtn.classList.remove('is-hint');
   }
 
   function frame(now) {
     if (dead) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
-    const dt = capture ? 1 / 30 : Math.min(0.05, Math.max(0.001, last ? (now - last) / 1000 : 0.016));
+    const dt = capture ? capDt : Math.min(0.05, Math.max(0.001, last ? (now - last) / 1000 : 0.016));
     last = now;
-    measure();
-    if (!synced || snap) { pS = pT; synced = true; }
-    pS += (pT - pS) * (1 - Math.exp(-dt * 5.0));
-    if (Math.abs(pT - pS) < 1e-5) pS = pT;
-    overlays(pS);
-    window.__meadow.p = pS;
-    const on = !!world && stageOn && !lost && pS > 0.632 && pS < 0.786;
-    if (world && stageOn && !lost) {
-      world.frame(pS, dt, pointer);
+    sT = window.scrollY - A.top;
+    const vh = window.innerHeight;
+    stageOn = sT > -vh && sT < A.end + A.V;
+    if (!synced || snap || Math.abs(sT - sS) > A.V * 3) { sS = sT; synced = true; }
+    sS += (sT - sS) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(sT - sS) < 0.05) sS = sT;
+    const stageTop = sT < 0 ? -sT : (sT > A.end ? A.end - sT : 0);
+    pointer.lx = pointer.cx < 0 ? -1 : pointer.cx;
+    pointer.ly = pointer.cy < 0 ? -1 : pointer.cy - stageTop;
+    overlays(sS);
+    window.__world.s = sS;
+    const d = sS - A.dream0;
+    const on = !!w3 && stageOn && !lost && d > 0.88 * A.V && d < 1.36 * A.V;
+    let eng = null;
+    if (w3 && stageOn && !lost) {
+      const info = w3.frame(sS, sT, dt, pointer);
+      syncJourney(info.carP, sS > A.wrap0 + 0.6 * A.V);
+      eng = info.engine;
       if (on) {
-        const b = world.boyRect();
+        const b = w3.boyRect();
         if (b) {
           setStyle(det, 'transform', `translate3d(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px,0)`);
           setStyle(det, 'width', b.w.toFixed(1) + 'px');
@@ -210,45 +220,37 @@ function boot(section) {
         }
         if (now - confAt > 420) { confAt = now; conf.textContent = (0.96 + Math.random() * 0.03).toFixed(2); }
       }
-      if (!canvas.classList.contains('is-live')) { canvas.classList.add('is-live'); section.classList.add('md-live'); }
+      if (!canvas.classList.contains('is-live')) { canvas.classList.add('is-live'); world.classList.add('w-live'); }
+    } else if (!w3) {
+      const pd = clamp((sT - A.wrap0 - DIVE_V * A.V) / Math.max(1, A.wrap1 - A.wrap0 - DIVE_V * A.V), 0, 1);
+      syncJourney(pd, sT > A.wrap0 + 0.6 * A.V);
     }
     det.classList.toggle('is-on', on);
-    sound.update(active && stageOn, world ? world.windBoost() : 0);
+    sound.update(active && stageOn, w3 ? w3.windBoost() : 0, eng);
   }
   function start() { if (!raf && !dead && !capture) { last = 0; raf = requestAnimationFrame(frame); } }
   if (capture) {
     const st = document.createElement('style');
-    st.textContent = '#meadow .x-md-line,#meadow .x-md-content,#meadow .x-md-det,#meadow .x-md-shade,#meadow .x-md-gl{transition:none!important}#meadow .x-md-line{transform:translate(-50%,0)!important}';
+    st.textContent = '#world .x-md-line,#world .x-md-det,#world .x-md-shade,#world .x-md-gl,#journey .drift-event{transition:none!important}#world .x-md-line{transform:translate(-50%,0)!important}';
     document.head.appendChild(st);
-    window.__meadowStep = (dt) => { last = 0; synced = false; frame(performance.now()); cancelAnimationFrame(raf); raf = 0; return world ? 1 : 0; };
+    window.__worldStep = window.__meadowStep = (dt) => { capDt = dt || 1 / 30; last = 0; synced = false; frame(performance.now()); cancelAnimationFrame(raf); raf = 0; return w3 ? 1 : 0; };
   }
-  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } sound.update(false, 0); }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } sound.update(false, 0, null); world.classList.remove('w-sound-ready'); }
 
   new IntersectionObserver((es) => {
     active = es.some((e) => e.isIntersecting);
     if (active) start(); else stop();
-  }, { rootMargin: '120% 0px 90% 0px' }).observe(section);
+  }, { rootMargin: '120% 0px 90% 0px' }).observe(world);
 
   const pre = new IntersectionObserver((es) => {
     if (!es.some((e) => e.isIntersecting)) return;
     pre.disconnect();
     import('three')
-      .then((THREE) => createWorld(THREE, { canvas, stage, tier: TIERS[tierName], cloudTime: parseFloat(qs.get('md-ct')) || 0 }))
-      .then((w) => { if (dead) return; world = w; synced = false; window.__meadow.ready = true; })
-      .catch((err) => { console.warn('[meadow] static fallback:', err); toStatic(err && err.message ? err.message : err); });
-  }, { rootMargin: '1800px 0px' });
-  pre.observe(section);
-
-  /* keyboard users: focusing a link in the hidden contact block jumps to the end of the flight */
-  content.addEventListener('focusin', () => {
-    if (section.classList.contains('md-content-in')) return;
-    forceContent = true;
-    const y = window.scrollY + track.getBoundingClientRect().bottom - (stage.clientHeight || window.innerHeight);
-    const L = X().lenis;
-    if (L) L.scrollTo(y, { duration: 1.2 }); else window.scrollTo({ top: y, behavior: 'smooth' });
-    setTimeout(() => { forceContent = false; }, 2400);
-  });
-
+      .then((THREE) => createWorld(THREE, { canvas, stage, tier: TIERS[tierName], tierName, cloudTime: parseFloat(qs.get('md-ct')) || 0, milestones, snap }))
+      .then((w) => { if (dead) return; w3 = w; w3.setAnchors(A); synced = false; window.__world.ready = true; window.__world.api = w; })
+      .catch((err) => { console.warn('[world] static fallback:', err); toStatic(err && err.message ? err.message : err); });
+  }, { rootMargin: '2200px 0px' });
+  pre.observe(world);
 }
 
 function probeGL() {
@@ -261,9 +263,8 @@ function probeGL() {
       if (!gl) return { ok: false };
       software = true;
     }
-    let renderer = '';
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    renderer = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+    const renderer = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
     if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)) software = true;
     const lose = gl.getExtension('WEBGL_lose_context');
     if (lose) lose.loseContext();
@@ -282,39 +283,44 @@ function pickTier(probe) {
   return cores >= 6 ? 'high' : 'medium';
 }
 
-/* ---------- sound ---------- */
+/* ---------- sound: opt-in wind + birdsong loop, and the engine while the car rolls ---------- */
 function makeSound(btn, label) {
-  const URL_ = 'assets/meadow/meadow-air.mp3';
-  let ctx = null, gain = null, src = null, buf = null, on = false, loading = null, audible = false, levelAt = 0, level = 0;
-  const target = () => 0.75;
+  let ctx = null, master = null, on = false, audible = false, loading = null, lastSet = 0;
+  const T = {
+    air: { url: 'assets/meadow/meadow-air.mp3', gain: null, src: null, lvl: -1 },
+    engine: { url: 'assets/meadow/drive-cruise.mp3', gain: null, src: null, lvl: -1, rate: 1 },
+  };
+  async function load(t) {
+    const ab = await fetch(t.url).then((r) => r.arrayBuffer());
+    const buf = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+    // trim the decoder's leading/trailing digital silence so the loop stays seamless
+    const d = buf.getChannelData(0), n = d.length;
+    let a = 0, b = n - 1;
+    while (a < n && Math.abs(d[a]) < 1e-4) a++;
+    while (b > a && Math.abs(d[b]) < 1e-4) b--;
+    t.gain = ctx.createGain();
+    t.gain.gain.value = 0;
+    t.gain.connect(master);
+    t.src = ctx.createBufferSource();
+    t.src.buffer = buf;
+    t.src.loop = true;
+    t.src.loopStart = a / buf.sampleRate;
+    t.src.loopEnd = (b + 1) / buf.sampleRate;
+    t.src.connect(t.gain);
+    t.src.start(0, t.src.loopStart);
+  }
   async function ensure() {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) throw new Error('no audio');
       ctx = new AC();
-      gain = ctx.createGain();
-      gain.gain.value = 0;
-      gain.connect(ctx.destination);
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
     }
     if (ctx.state === 'suspended') await ctx.resume();
-    if (!buf) {
-      loading = loading || fetch(URL_).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)));
-      buf = await loading;
-    }
-    if (!src) {
-      // trim the decoder's leading/trailing digital silence so the seamless loop stays seamless
-      const d = buf.getChannelData(0), n = d.length;
-      let a = 0, b = n - 1;
-      while (a < n && Math.abs(d[a]) < 1e-4) a++;
-      while (b > a && Math.abs(d[b]) < 1e-4) b--;
-      src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.loop = true;
-      src.loopStart = a / buf.sampleRate;
-      src.loopEnd = (b + 1) / buf.sampleRate;
-      src.connect(gain);
-      src.start(0, src.loopStart);
-    }
+    loading = loading || Promise.all([load(T.air), load(T.engine).catch(() => {})]);
+    await loading;
   }
   function render() {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -328,23 +334,28 @@ function makeSound(btn, label) {
     }
   });
   render();
+  const set = (p, v, tc) => { p.cancelScheduledValues(ctx.currentTime); p.setTargetAtTime(v, ctx.currentTime, tc); };
   return {
-    update(visible, boost) {
-      if (!ctx || !gain) return;
+    update(visible, boost, eng) {
+      if (!ctx || !master) return;
       const want = on && visible && document.visibilityState === 'visible';
-      if (want !== audible) {
-        audible = want;
-        gain.gain.cancelScheduledValues(ctx.currentTime);
-        gain.gain.setTargetAtTime(want ? target() : 0, ctx.currentTime, want ? 0.8 : 0.35);
-      } else if (want && ctx.currentTime - levelAt > 0.25) {
-        const l = target() * (0.9 + 0.35 * boost);
-        if (Math.abs(l - level) > 0.02) { level = l; levelAt = ctx.currentTime; gain.gain.setTargetAtTime(l, ctx.currentTime, 0.5); }
+      if (want !== audible) { audible = want; set(master.gain, want ? 1 : 0, want ? 0.8 : 0.35); }
+      if (!want || ctx.currentTime - lastSet < 0.12) return;
+      lastSet = ctx.currentTime;
+      const e = eng ? eng.level : 0;
+      const air = 0.75 * (0.9 + 0.35 * boost) * (1 - 0.35 * e);
+      if (T.air.gain && Math.abs(air - T.air.lvl) > 0.02) { T.air.lvl = air; set(T.air.gain.gain, air, 0.5); }
+      if (T.engine.gain) {
+        const g = e * 0.6;
+        if (Math.abs(g - T.engine.lvl) > 0.01) { T.engine.lvl = g; set(T.engine.gain.gain, g, 0.35); }
+        const r = eng ? eng.rate : 1;
+        if (Math.abs(r - T.engine.rate) > 0.01) { T.engine.rate = r; set(T.engine.src.playbackRate, r, 0.4); }
       }
     },
   };
 }
 
-/* ---------- monotone cubic (Fritsch–Carlson) for the camera's time → distance map ---------- */
+/* ---------- monotone cubic (Fritsch–Carlson): scroll → shot time, without overshoot ---------- */
 function monotone(xs, ys, endSlope) {
   const n = xs.length, d = [], m = new Array(n);
   for (let i = 0; i < n - 1; i++) d[i] = (ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]);
@@ -451,7 +462,7 @@ vec3 bladePoint(vec3 base, float yaw, float H, float seed, float lean, float s, 
 /* =====================================================================
    the world
    ===================================================================== */
-async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 = 0 }) {
+async function createWorld(THREE, { canvas, stage, tier, tierName, cloudTime: cloudTime0 = 0, milestones = [], snap = false }) {
   const v3 = (hex) => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier.msaa, alpha: false, stencil: false, depth: true, powerPreference: 'high-performance' });
@@ -480,6 +491,7 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
     uPush: { value: new THREE.Vector3(0, 0, 0) },
   };
   const mat = (o) => new THREE.ShaderMaterial(Object.assign({}, o, { uniforms: Object.assign({}, U, o.uniforms || {}) }));
+  const ctx = { scene, renderer, U, mat, v3, GLSL_COMMON, tier, tierName };
 
   /* ---- boy placement on the slope ---- */
   const B = new THREE.Vector3(0, height(0, 0), 0);
@@ -492,6 +504,37 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   boyGroup.updateMatrixWorld(true);
   const boyCos = Math.cos(BOY.yaw), boySin = Math.sin(BOY.yaw);
   const toBoyLocal = (x, z) => [x * boyCos - z * boySin, x * boySin + z * boyCos]; // inverse of the yaw (three's Y rotation)
+
+  /* ---- trees + signposts are placed first: their shadows are painted into the ground ---- */
+  const trees = placeTrees(tier.trees);
+  const spots = signSpots(Math.max(1, milestones.length || 8));
+  const ground = makeGroundShadows(THREE, trees, spots, sunDir);
+
+  /* ---- the road, rasterised for the terrain shader: signed lateral distance, dash phase, distance ---- */
+  const RF = { x0: -620, z0: -40, x1: 60, z1: 1240, step: 2 };
+  const fw = Math.round((RF.x1 - RF.x0) / RF.step) + 1, fh = Math.round((RF.z1 - RF.z0) / RF.step) + 1;
+  const fdata = new Uint16Array(fw * fh * 4);
+  {
+    const H = THREE.DataUtils.toHalfFloat;
+    const far = H(60), zero = H(0), one = H(1);
+    for (let j = 0; j < fh; j++) {
+      for (let i = 0; i < fw; i++) {
+        const k = (j * fw + i) * 4;
+        const q = roadQuery(RF.x0 + i * RF.step, RF.z0 + j * RF.step, 16);
+        if (q) {
+          const ph = (q.u / 12) * TAU;
+          fdata[k] = H(q.d); fdata[k + 1] = H(Math.sin(ph)); fdata[k + 2] = H(Math.cos(ph)); fdata[k + 3] = H(q.dist);
+        } else { fdata[k] = far; fdata[k + 1] = zero; fdata[k + 2] = one; fdata[k + 3] = far; }
+      }
+      if (j % 80 === 79) await nextTask();
+    }
+  }
+  const roadTex = new THREE.DataTexture(fdata, fw, fh, THREE.RGBAFormat, THREE.HalfFloatType);
+  roadTex.minFilter = THREE.LinearFilter;
+  roadTex.magFilter = THREE.LinearFilter;
+  roadTex.generateMipmaps = false;
+  roadTex.needsUpdate = true;
+  const roadRect = new THREE.Vector4(RF.x0 - RF.step / 2, RF.z0 - RF.step / 2, 1 / (fw * RF.step), 1 / (fh * RF.step));
 
   /* ---- sky (fullscreen triangle, view ray from the inverse projection) ---- */
   const tri = new THREE.BufferGeometry();
@@ -565,7 +608,97 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   shadowScene.add(shadowQuad);
   const shadowCam = new THREE.Camera();
 
-  /* ---- terrain: radial grid, fine at the boy, 6 km out to the haze ---- */
+  /* ---- terrain: a radial grid (fine at the boy, 6 km out to the haze) + a fine graded patch along the road ---- */
+  const terrainU = {
+    uG1: { value: v3('#4f982b') }, uG2: { value: v3('#86bd36') }, uG3: { value: v3('#3c7a26') },
+    uDry: { value: v3('#b9b45a') }, uSheen: { value: v3('#cfe08a') }, uBoy: { value: B },
+    uRoadMap: { value: roadTex }, uRoadRect: { value: roadRect },
+    uTreeSh: { value: ground.tex }, uTreeRect: { value: ground.rect },
+  };
+  const terrainVS = /* glsl */`
+    varying vec3 vW; varying vec3 vN;
+    void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+  const terrainFS = GLSL_COMMON + /* glsl */`
+    uniform vec3 uG1, uG2, uG3, uDry, uSheen, uBoy;
+    uniform sampler2D uRoadMap; uniform vec4 uRoadRect;
+    uniform sampler2D uTreeSh; uniform vec4 uTreeRect;
+    varying vec3 vW; varying vec3 vN;
+    void main() {
+      vec3 n = normalize(vN);
+      vec2 xz = vW.xz;
+      float dist = distance(cameraPosition, vW);
+      float big = fbm3(xz * 0.0024 + 7.0);
+      float mid = fbm3(xz * 0.017 - 3.0);
+      vec3 c = mix(uG1, uG2, smoothstep(0.25, 0.82, big));
+      c = mix(c, uG3, smoothstep(0.55, 0.9, mid) * 0.24);
+      c = mix(c, uDry, smoothstep(0.7, 0.95, fbm3(xz * 0.008 + 21.0)) * 0.22);
+      // detail at every distance: each octave fades out before it could alias (fwidth = metres per pixel)
+      vec2 wa = vec2(dot(xz, uWind), dot(xz, vec2(-uWind.y, uWind.x)));
+      float fw = length(fwidth(xz));
+      float det = 0.0, amp = 0.5, fq = 0.35;
+      for (int i = 0; i < 5; i++) {
+        float vis = 1.0 - smoothstep(0.25, 0.65, fw * fq);
+        vec2 st = wa * vec2(fq, fq * (1.0 + float(i) * 0.25));     // a little combed downwind
+        det += (vnoise(st + float(i) * 13.1) - 0.5) * amp * vis;
+        fq *= 2.3; amp *= 0.8;
+      }
+      c *= 1.0 + det * 0.3 * (1.0 - smoothstep(25.0, 90.0, dist));
+      vec2 bd = xz - uBoy.xz;
+      float br = length(bd);
+      float near = 1.0 - smoothstep(4.0, 50.0, br);
+      c *= 1.0 - near * 0.1;                // the ground under the near grass sits in the blades' shade
+      float nest = 1.0 - smoothstep(0.9, 2.1, br);
+      if (nest > 0.0) {                     // the grass he's lying on, pressed flat and outward
+        float ang = atan(bd.y, bd.x);
+        float st = vnoise(vec2(ang * 26.0, br * 2.2)) * 0.6 + vnoise(vec2(ang * 61.0, br * 4.0 + 7.0)) * 0.4;
+        c *= 1.0 + (st - 0.5) * 0.5 * nest;
+        c = mix(c, c * vec3(1.05, 1.04, 0.86), nest * 0.35);
+      }
+      // the country road: asphalt with sun-faded paint, a gravel shoulder, a trodden verge
+      float paved = 0.0;
+      vec2 ruv = (xz - uRoadRect.xy) * uRoadRect.zw;
+      if (ruv.x > 0.0 && ruv.y > 0.0 && ruv.x < 1.0 && ruv.y < 1.0) {
+        vec4 rf = texture2D(uRoadMap, ruv);
+        float sd = rf.r, rd = rf.a;
+        float aa = clamp(fw * 1.2, 0.03, 6.0);
+        float verge = 1.0 - smoothstep(3.9, 8.0, rd);
+        c *= 1.0 - verge * 0.06;
+        c = mix(c, c * vec3(1.08, 1.03, 0.84), verge * 0.4);
+        float sh = 1.0 - smoothstep(4.3 - aa, 4.3 + aa, rd);
+        float gr = vnoise(xz * 2.7) * 0.6 + vnoise(xz * 7.9) * 0.4;
+        vec3 gravel = vec3(0.74, 0.69, 0.58) * (0.86 + 0.28 * gr);
+        c = mix(c, gravel, sh * 0.9);
+        float asph = 1.0 - smoothstep(${ROAD_HW.toFixed(2)} - aa, ${ROAD_HW.toFixed(2)} + aa, rd);
+        if (asph > 0.0) {
+          float pn = fbm3(xz * 0.31);
+          vec3 a = vec3(0.5, 0.494, 0.482) * (0.9 + 0.18 * pn) * (0.95 + 0.1 * vnoise(xz * 9.0) * (1.0 - smoothstep(0.04, 0.25, fw)));
+          float lane = abs(abs(sd) - 1.75);
+          a *= 1.0 - 0.07 * (1.0 - smoothstep(0.2, 0.6, abs(lane - 0.78)));     // worn tyre paths
+          float cap = 1.0 - smoothstep(0.25, 0.5, rd - abs(sd));                  // paint stops at the round end
+          float paint = 1.0 - smoothstep(0.35, 1.4, fw);
+          float edgeL = (1.0 - smoothstep(0.1 - aa * 0.5, 0.1 + aa * 0.5, abs(abs(sd) - 3.12))) * cap;
+          float ph = atan(rf.g, rf.b) / 6.2831853 + 0.5;
+          float dash = step(ph, 0.36) * (1.0 - smoothstep(0.075 - aa * 0.5, 0.075 + aa * 0.5, abs(sd))) * cap;
+          a = mix(a, vec3(0.9, 0.89, 0.86), edgeL * 0.85 * paint);
+          a = mix(a, vec3(0.94, 0.87, 0.6), dash * 0.92 * paint);
+          c = mix(c, a, asph);
+        }
+        paved = sh;
+      }
+      float ndl = dot(n, uSunDir);
+      float lam = clamp((ndl - 0.42) * 2.0 + 0.5, 0.0, 1.0);        // model the hills: lit crests, cool hollows
+      c *= mix(vec3(0.6, 0.68, 0.78), vec3(1.08, 1.06, 0.97), lam);
+      float g = gustField(xz, uTime);
+      c = mix(c, uSheen, g * 0.3 * smoothstep(-0.2, 0.6, ndl) * (1.0 - paved));
+      vec2 tuv = (xz - uTreeRect.xy) * uTreeRect.zw;
+      if (tuv.x > 0.0 && tuv.y > 0.0 && tuv.x < 1.0 && tuv.y < 1.0) c *= mix(vec3(1.0), vec3(0.5, 0.58, 0.72), texture2D(uTreeSh, tuv).r * 0.9);
+      c *= shadowTint(cloudShadow(xz));
+      c = aerial(c, dist);
+      gl_FragColor = vec4(c, 1.0);
+    }`;
+  const terrainMat = mat({ uniforms: terrainU, vertexShader: terrainVS, fragmentShader: terrainFS });
+  const patchMat = mat({ uniforms: terrainU, vertexShader: terrainVS, fragmentShader: terrainFS, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+
   const RINGS = 168, SEG = 256, R0 = 0.35, R1 = 6200;
   const growth = Math.pow(R1 / R0, 1 / (RINGS - 1));
   const nV = RINGS * SEG + 1;
@@ -584,78 +717,79 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
       if (r % 24 === 23) await nextTask();
     }
   }
-  const tIdx = new Uint32Array(SEG * 3 + (RINGS - 1) * SEG * 6);
+  const inPatch = (k) => {
+    const x = tPos[k * 3], z = tPos[k * 3 + 2];
+    return x > PATCH.x0 + 0.5 && x < PATCH.x1 - 0.5 && z > PATCH.z0 + 0.5 && z < PATCH.z1 - 0.5;
+  };
+  const tIdxA = [];
   {
-    let q = 0;
-    for (let s = 0; s < SEG; s++) { tIdx[q++] = 0; tIdx[q++] = 1 + ((s + 1) % SEG); tIdx[q++] = 1 + s; }
+    const tri3 = (a, b, c) => { if (!(inPatch(a) && inPatch(b) && inPatch(c))) tIdxA.push(a, b, c); };
+    for (let s = 0; s < SEG; s++) tri3(0, 1 + ((s + 1) % SEG), 1 + s);
     for (let r = 0; r < RINGS - 1; r++) {
       for (let s = 0; s < SEG; s++) {
         const a = 1 + r * SEG + s, b = 1 + r * SEG + ((s + 1) % SEG), c = 1 + (r + 1) * SEG + s, d = 1 + (r + 1) * SEG + ((s + 1) % SEG);
-        tIdx[q++] = a; tIdx[q++] = b; tIdx[q++] = c;
-        tIdx[q++] = b; tIdx[q++] = d; tIdx[q++] = c;
+        tri3(a, b, c);
+        tri3(b, d, c);
       }
     }
   }
   const terrainGeo = new THREE.BufferGeometry();
   terrainGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
   terrainGeo.setAttribute('normal', new THREE.BufferAttribute(tNor, 3));
-  terrainGeo.setIndex(new THREE.BufferAttribute(tIdx, 1));
-  terrainGeo.computeBoundingSphere();
-  const terrainMat = mat({
-    uniforms: {
-      uG1: { value: v3('#4f982b') }, uG2: { value: v3('#86bd36') }, uG3: { value: v3('#3c7a26') },
-      uDry: { value: v3('#b9b45a') }, uSheen: { value: v3('#cfe08a') }, uBoy: { value: B },
-    },
-    vertexShader: /* glsl */`
-      varying vec3 vW; varying vec3 vN;
-      void main() { vW = position; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: GLSL_COMMON + /* glsl */`
-      uniform vec3 uG1, uG2, uG3, uDry, uSheen, uBoy;
-      varying vec3 vW; varying vec3 vN;
-      void main() {
-        vec3 n = normalize(vN);
-        vec2 xz = vW.xz;
-        float dist = distance(cameraPosition, vW);
-        float big = fbm3(xz * 0.0024 + 7.0);
-        float mid = fbm3(xz * 0.017 - 3.0);
-        vec3 c = mix(uG1, uG2, smoothstep(0.25, 0.82, big));
-        c = mix(c, uG3, smoothstep(0.55, 0.9, mid) * 0.24);
-        c = mix(c, uDry, smoothstep(0.7, 0.95, fbm3(xz * 0.008 + 21.0)) * 0.22);
-        // detail at every distance: each octave fades out before it could alias (fwidth = metres per pixel)
-        vec2 wa = vec2(dot(xz, uWind), dot(xz, vec2(-uWind.y, uWind.x)));
-        float fw = length(fwidth(xz));
-        float det = 0.0, amp = 0.5, fq = 0.35;
-        for (int i = 0; i < 5; i++) {
-          float vis = 1.0 - smoothstep(0.25, 0.65, fw * fq);
-          vec2 st = wa * vec2(fq, fq * (1.0 + float(i) * 0.25));     // a little combed downwind
-          det += (vnoise(st + float(i) * 13.1) - 0.5) * amp * vis;
-          fq *= 2.3; amp *= 0.8;
-        }
-        c *= 1.0 + det * 0.3 * (1.0 - smoothstep(25.0, 90.0, dist));
-        vec2 bd = xz - uBoy.xz;
-        float br = length(bd);
-        float near = 1.0 - smoothstep(4.0, 50.0, br);
-        c *= 1.0 - near * 0.1;                // the ground under the near grass sits in the blades' shade
-        float nest = 1.0 - smoothstep(0.9, 2.1, br);
-        if (nest > 0.0) {                     // the grass he's lying on, pressed flat and outward
-          float ang = atan(bd.y, bd.x);
-          float st = vnoise(vec2(ang * 26.0, br * 2.2)) * 0.6 + vnoise(vec2(ang * 61.0, br * 4.0 + 7.0)) * 0.4;
-          c *= 1.0 + (st - 0.5) * 0.5 * nest;
-          c = mix(c, c * vec3(1.05, 1.04, 0.86), nest * 0.35);
-        }
-        float ndl = dot(n, uSunDir);
-        float lam = clamp((ndl - 0.42) * 2.0 + 0.5, 0.0, 1.0);        // model the hills: lit crests, cool hollows
-        c *= mix(vec3(0.6, 0.68, 0.78), vec3(1.08, 1.06, 0.97), lam);
-        float g = gustField(xz, uTime);
-        c = mix(c, uSheen, g * 0.3 * smoothstep(-0.2, 0.6, ndl));
-        c *= shadowTint(cloudShadow(xz));
-        c = aerial(c, dist);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
+  terrainGeo.setIndex(new THREE.BufferAttribute(new Uint32Array(tIdxA), 1));
   const terrain = new THREE.Mesh(terrainGeo, terrainMat);
   terrain.frustumCulled = false;
   scene.add(terrain);
+  await nextTask();
+  {
+    const st = PATCH.step;
+    const nx = Math.round((PATCH.x1 - PATCH.x0) / st) + 1, nz = Math.round((PATCH.z1 - PATCH.z0) / st) + 1;
+    const hgt = new Float32Array(nx * nz);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) hgt[j * nx + i] = heightR(PATCH.x0 + i * st, PATCH.z0 + j * st);
+      if (j % 60 === 59) await nextTask();
+    }
+    const H = (i, j) => hgt[clamp(j, 0, nz - 1) * nx + clamp(i, 0, nx - 1)];
+    const ring = 2 * (nx + nz) - 4;
+    const pos = new Float32Array((nx * nz + ring) * 3), nor = new Float32Array((nx * nz + ring) * 3);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        const gx = (H(i + 1, j) - H(i - 1, j)) / (2 * st), gz = (H(i, j + 1) - H(i, j - 1)) / (2 * st), l = Math.hypot(gx, 1, gz);
+        pos[k * 3] = PATCH.x0 + i * st; pos[k * 3 + 1] = hgt[k]; pos[k * 3 + 2] = PATCH.z0 + j * st;
+        nor[k * 3] = -gx / l; nor[k * 3 + 1] = 1 / l; nor[k * 3 + 2] = -gz / l;
+      }
+    }
+    const idx = [];
+    for (let j = 0; j < nz - 1; j++) {
+      for (let i = 0; i < nx - 1; i++) {
+        const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    // a skirt hangs from the border so no crack ever shows against the radial grid
+    const border = [];
+    for (let i = 0; i < nx; i++) border.push(i);
+    for (let j = 1; j < nz; j++) border.push(j * nx + nx - 1);
+    for (let i = nx - 2; i >= 0; i--) border.push((nz - 1) * nx + i);
+    for (let j = nz - 2; j > 0; j--) border.push(j * nx);
+    border.forEach((k, q) => {
+      const s = nx * nz + q;
+      pos[s * 3] = pos[k * 3]; pos[s * 3 + 1] = pos[k * 3 + 1] - 4; pos[s * 3 + 2] = pos[k * 3 + 2];
+      nor[s * 3] = nor[k * 3]; nor[s * 3 + 1] = nor[k * 3 + 1]; nor[s * 3 + 2] = nor[k * 3 + 2];
+    });
+    for (let q = 0; q < border.length; q++) {
+      const a = border[q], b = border[(q + 1) % border.length], a2 = nx * nz + q, b2 = nx * nz + ((q + 1) % border.length);
+      idx.push(a, b, a2, b, b2, a2);
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    pg.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    pg.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
+    const patch = new THREE.Mesh(pg, patchMat);
+    patch.frustumCulled = false;
+    scene.add(patch);
+  }
   await nextTask();
 
   /* ---- grass blades (instanced ribbons, bent along an arc by wind + pointer) ---- */
@@ -693,7 +827,10 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
       const [lx, lz] = toBoyLocal(x, z);
       const ex = lx / 0.37, ez = lz / 0.8, e2 = ex * ex + ez * ez;
       if (e2 < 1) continue;                  // he's lying here
+      const rq = rr > 15 ? roadQuery(x, z, 8) : null;
+      if (rq && rq.dist < ROAD_HW + 0.9) continue;       // nothing grows on the road
       let H = (0.26 + rnd() * 0.36) * (1 + rr / 70);
+      if (rq && rq.dist < 7.5) H *= 0.55 + 0.45 * smooth(ROAD_HW + 0.8, 7.5, rq.dist);   // a mown verge
       const W = (0.014 + rnd() * 0.014) * (1 + rr / 14);
       let yaw = rnd() * TAU, lean = 0.1 + rnd() * 0.32;
       if (e2 < 2.6) {                        // pressed down and outward around his body
@@ -703,7 +840,7 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
         lean = 0.45 + 0.95 * (1 - k);
       }
       const k = gCount++;
-      gBase[k * 3] = x; gBase[k * 3 + 1] = height(x, z) - 0.03; gBase[k * 3 + 2] = z;
+      gBase[k * 3] = x; gBase[k * 3 + 1] = (rr > 15 ? heightR(x, z) : height(x, z)) - 0.03; gBase[k * 3 + 2] = z;
       gPrm[k * 4] = yaw; gPrm[k * 4 + 1] = H; gPrm[k * 4 + 2] = W; gPrm[k * 4 + 3] = rnd();
       gLean[k] = lean;
       if ((gCount & 16383) === 0) await nextTask();
@@ -717,7 +854,7 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
     uniforms: {
       uBladeBase: { value: v3('#4a8028') }, uTipA: { value: v3('#86c240') }, uTipB: { value: v3('#b6cf5c') },
       uDry: { value: v3('#cfc372') }, uSheen: { value: v3('#d8e89a') },
-      uG1: terrainMat.uniforms.uG1, uG2: terrainMat.uniforms.uG2,
+      uG1: terrainU.uG1, uG2: terrainU.uG2,
     },
     vertexShader: GLSL_COMMON + GLSL_BLADE + /* glsl */`
       attribute vec3 aBase; attribute vec4 aParams; attribute float aLean;
@@ -768,9 +905,11 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   await nextTask();
 
   /* ---- wildflowers: heads on invisible stems that sway with the grass ---- */
+  const flowerQuad = new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3);
+  const flowerIdx = new THREE.Uint16BufferAttribute([0, 1, 2, 0, 2, 3], 1);
   const flowerGeo = new THREE.InstancedBufferGeometry();
-  flowerGeo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  flowerGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  flowerGeo.setAttribute('position', flowerQuad);
+  flowerGeo.setIndex(flowerIdx);
   const FN = tier.flowers;
   const fBase = new Float32Array(FN * 3), fPrm = new Float32Array(FN * 4);
   let fCount = 0;
@@ -835,6 +974,68 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   const flowers = new THREE.Mesh(flowerGeo, flowerMat);
   flowers.frustumCulled = false;
   scene.add(flowers);
+
+  /* ---- the roadside: grass and flowers along the driven stretch, in chunks culled by distance ---- */
+  const roadside = [];
+  {
+    const [dNear, dFar] = tier.road;
+    const rnd = mulberry(91);
+    const U0 = DRIVE.uStart - 80, U1 = ROAD.L + 8, CH = 24;
+    const fr = {};
+    for (let u0 = U0; u0 < U1; u0 += CH) {
+      const base = [], prm = [], ln = [], fb = [], fp = [];
+      const nNear = Math.round(2 * 8.7 * CH * dNear), nFar = Math.round(2 * 12 * CH * dFar);
+      for (let k = 0; k < nNear + nFar; k++) {
+        const isFar = k >= nNear;
+        const u = u0 + rnd() * CH;
+        const v = (rnd() < 0.5 ? -1 : 1) * (isFar ? 13 + rnd() * 12 : 4.35 + rnd() * 8.65);
+        roadAt(u, fr);
+        const x = fr.x - fr.tz * v, z = fr.z + fr.tx * v;
+        if (Math.hypot(x, z) < 9) continue;                      // his own lawn takes over near the boy
+        const q = roadQuery(x, z, 8);
+        if (q && q.dist < ROAD_HW + 0.85) continue;
+        const dv = Math.abs(v), qd = q ? q.dist : 99;
+        const H = (0.22 + rnd() * 0.32) * (1 + dv / 40) * (0.55 + 0.45 * smooth(ROAD_HW + 0.8, 7.5, qd));
+        const W = (0.024 + rnd() * 0.018) * (1 + dv / 9);
+        const y = heightR(x, z);
+        base.push(x, y - 0.03, z);
+        prm.push(rnd() * TAU, H, W, rnd());
+        ln.push(0.12 + rnd() * 0.34);
+        if (!isFar && qd > 5.2 && rnd() < 0.05 && vnoise2(x * 0.16 + 40, z * 0.16 - 12) > 0.45) {
+          fb.push(x, y - 0.02, z);
+          fp.push(rnd() * TAU, (0.2 + rnd() * 0.26) * (1 + dv / 50), (0.016 + rnd() * 0.012) * (1 + dv / 22), rnd());
+        }
+      }
+      const mid = roadAt(u0 + CH / 2, {});
+      const c = new THREE.Vector3(mid.x, roadH(u0 + CH / 2), mid.z);
+      const g = new THREE.InstancedBufferGeometry();
+      g.setAttribute('position', bladeGeo.attributes.position);
+      g.setIndex(bladeGeo.index);
+      g.setAttribute('aBase', new THREE.InstancedBufferAttribute(new Float32Array(base), 3));
+      g.setAttribute('aParams', new THREE.InstancedBufferAttribute(new Float32Array(prm), 4));
+      g.setAttribute('aLean', new THREE.InstancedBufferAttribute(new Float32Array(ln), 1));
+      g.instanceCount = base.length / 3;
+      const m = new THREE.Mesh(g, grassMat);
+      m.frustumCulled = false;
+      m.userData.c = c;
+      scene.add(m);
+      roadside.push(m);
+      if (fb.length) {
+        const f = new THREE.InstancedBufferGeometry();
+        f.setAttribute('position', flowerQuad);
+        f.setIndex(flowerIdx);
+        f.setAttribute('aBase', new THREE.InstancedBufferAttribute(new Float32Array(fb), 3));
+        f.setAttribute('aParams', new THREE.InstancedBufferAttribute(new Float32Array(fp), 4));
+        f.instanceCount = fb.length / 3;
+        const fm = new THREE.Mesh(f, flowerMat);
+        fm.frustumCulled = false;
+        fm.userData.c = c;
+        scene.add(fm);
+        roadside.push(fm);
+      }
+      if (roadside.length % 4 === 0) await nextTask();
+    }
+  }
 
   /* ---- the boy: ElevenLabs cut-out lifted into a soft relief, lying on the slope ---- */
   const boyTex = await new Promise((res, rej) => new THREE.TextureLoader().load('assets/meadow/boy.webp', res, undefined, () => rej(new Error('boy texture'))));
@@ -970,29 +1171,29 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   const clouds = [];
   {
     const add = (x, y, z, size, speed = 5.5, puffScale = 1, hide = 0) => clouds.push({ x, y, z, size, speed, puffScale, hide });
-    // composed for the final point of view (eye ≈ origin, looking toward -z, +x right; the title sits
-    // top-left). They drift +x, so they start ~110 m upwind of where they look best (~20 s of flight).
+    // composed for the boy's point of view (eye ≈ origin, looking toward -z, +x right; the title sits
+    // top-left). They drift +x, and reach their spots as the camera drops into his view.
     add(245, 300, -760, 250);
     add(900, 300, -1390, 230);
     add(240, 300, -418, 160, 5.5, 0.92);
     add(700, 300, -3250, 300);
     add(-1400, 290, -3570, 280);
     add(1900, 290, -2900, 300);
-    // the cloud the camera flies out of, and company at eye level on the way down
-    add(-150, 300, 470, 170, 0.8);
+    // the cloud the camera flies out of over the far hills, and company in the high valley air
+    add(-372, 214, 905, 128, 0.35);
     add(-640, 312, 240, 210, 2.5);
     add(330, 330, 330, 190, 2.5);
     add(-520, 330, 120, 220, 3.5);
     add(520, 305, -180, 170, 3.5);
     const rnd = mulberry(11);
     let guard = 0;
-    while (clouds.length < 44 && guard++ < 900) {
+    while (clouds.length < 46 && guard++ < 900) {
       const x = (rnd() * 2 - 1) * 3800, z = 1200 - rnd() * 5200, y = 280 + rnd() * 120, size = 140 + rnd() * 190;
       const dx = x - 0, dz = z - 0, hd = Math.hypot(dx, dz);
       if (hd < 380) continue;
       if (clouds.some((c) => Math.hypot(c.x - x, c.z - z) < (c.size + size) * 0.9)) continue;
       const az = Math.atan2(dx, -dz) * 180 / Math.PI, el = Math.atan2(y + size * 0.4 - B.y, hd) * 180 / Math.PI;
-      // behind the title in the final view (or upwind of it) → melts away before the camera looks up
+      // behind the title in the boy's view (or upwind of it) → melts away before the camera looks up
       const hide = dz < 0 && az > -95 && az < 12 && el > 6 ? 1 : 0;
       add(x, y, z, size, 4 + rnd() * 3, 1, hide);
     }
@@ -1142,6 +1343,15 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
     }
     shadowMat.uniforms.uCloudCount.value = n;
   }
+  function cloudLitAt(x, z) {        // the shadow map's maths on the CPU, without the noise (for the car's sunlight)
+    const arr = shadowMat.uniforms.uClouds.value, n = shadowMat.uniforms.uCloudCount.value;
+    let lit = 1;
+    for (let i = 0; i < n; i++) {
+      const c = arr[i], d = Math.hypot(x - c.x, z - c.y) / c.z;
+      if (d < 1.2) lit *= 1 - (1 - smooth(0.42, 1.08, d)) * c.w;
+    }
+    return lit;
+  }
 
   /* ---- pollen & dandelion fluff drifting through the low air around him ---- */
   const PO = tier.pollen;
@@ -1206,71 +1416,176 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   pollen.renderOrder = 6;
   scene.add(pollen);
 
+  /* ---- trees, lights for the lit materials, signposts and the car (the GLB streams in) ---- */
+  buildTrees(THREE, ctx, trees).forEach((m) => scene.add(m));
+  const lights = addCarLighting(THREE, scene, renderer, sunDir);
+  buildSigns(THREE, ctx, spots, milestones).then((list) => list.forEach((s) => scene.add(s))).catch((e) => console.warn('[world] signs:', e));
+  let car = null;
+  loadCar(THREE, ctx).then((c) => { car = c; c.place(carU, 0, time); }).catch((e) => console.warn('[world] car:', e));
+
   /* =================================================================
-     camera choreography (p = pinned scroll progress 0..1)
+     camera direction: one continuous shot through the world, keyed to the page.
+     s = px scrolled past the world's top. Flight (world-space keys) → drive
+     (car-relative framings) → park → the boy (world-space keys) → his view.
      ================================================================= */
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const KT = [0, 0.27, 0.5, 0.61, 0.69];
-  const T_HOLD = 0.79, T_POV = 0.885;
-  const keyPos = [V(-140, 330, 520), V(-90, 175, 330), V(-18, B.y + 35, 95), V(-2, B.y + 13, 6), V(B.x, B.y + 4.4, B.z + 0.25)];
-  const keyLook = [V(40, 120, -500), V(10, 30, -260), V(B.x, B.y + 0.5, B.z - 2), V(B.x, B.y + 0.15, B.z - 0.3), V(B.x, B.y, B.z - 0.06)];
-  const keyUp = [V(0, 1, 0), V(0, 1, 0), V(0, 1, 0), V(0, 1, 0), V(-0.42, 0, -1).normalize()];
-  const posCurve = new THREE.CatmullRomCurve3(keyPos, false, 'centripetal');
-  const lookCurve = new THREE.CatmullRomCurve3(keyLook, false, 'centripetal');
-  posCurve.arcLengthDivisions = 2000;
-  const lens = posCurve.getLengths(2000), total = lens[lens.length - 1];
-  const keyArc = keyPos.map((_, i) => lens[Math.round((i / (keyPos.length - 1)) * 2000)] / total);
-  const arcAt = monotone(KT, keyArc, 0);
-
-  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpU = new THREE.Vector3();
+  const UPW = V(0, 1, 0);
+  let A = { V: 800, about: 800, rev: 2400, wrap0: 4000, wrap1: 9600, res: 10400, dream0: 11400, dreamH: 2000, contact: 13400, end: 14400 };
+  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpU = new THREE.Vector3(), tmpC = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   const qTop = new THREE.Quaternion(), qPov = new THREE.Quaternion(), qTmp = new THREE.Quaternion();
-  const topEnd = new THREE.Vector3();
   const par = { x: 0, y: 0 };
   function orient(pos, look, up, out) { m4.lookAt(pos, look, up); return out.setFromRotationMatrix(m4); }
-  function hold(p) {   // top-down over the boy: a slow push-in with a little turn
-    const s = smooth(KT[4], T_HOLD, p);
-    tmpA.set(B.x, B.y + lerp(4.4, 3.5, s), B.z + 0.25);
-    tmpU.copy(keyUp[4]).applyAxisAngle(V(0, 1, 0), 0.16 * s);
-    return { pos: tmpA, look: keyLook[4], up: tmpU };
+
+  // car frames (flat: right, up, forward) along the drive
+  function carFrame(u, out) {
+    const a = roadAt(u);
+    out = out || { p: V(0, 0, 0), f: V(0, 0, -1), r: V(1, 0, 0) };
+    out.p.set(a.x - a.tz * DRIVE.lane, roadH(u), a.z + a.tx * DRIVE.lane);
+    out.f.set(a.tx, 0, a.tz);
+    out.r.set(-a.tz, 0, a.tx);
+    return out;
   }
-  function povDir(aspect, s, out) {
+  const fromCar = (fr, o, out) => out.copy(fr.p).addScaledVector(fr.r, o[0]).addScaledVector(fr.f, -o[2]).add(tmpC.set(0, o[1], 0));
+  const lookCar = (fr, l, out) => out.copy(fr.p).addScaledVector(fr.r, l[0]).addScaledVector(fr.f, l[2]).add(tmpC.set(0, l[1], 0));
+  // framings per milestone: o = [right, up, back] from the car, l = [right, up, ahead] for the look point
+  const CAMS = [
+    { o: [1.3, 3.1, 9.4], l: [0, 1.0, 9], fov: 52 },         // 01 classic chase (the dive lands here)
+    { o: [-7.6, 1.5, 3.2], l: [0.3, 0.9, 0.4], fov: 48 },    // 02 low, tracking alongside from the verge
+    { o: [0.0, 15, 17], l: [0, 0, 13], fov: 54 },            // 03 drone, high behind
+    { o: [-5.2, 1.5, -9.6], l: [0, 0.75, -1], fov: 48 },     // 04 low, front three-quarter, looking back at it
+    { o: [-1.7, 2.1, 8.2], l: [0.5, 1.1, 10], fov: 54 },     // 05 low chase, left
+    { o: [-7.5, 6.0, 5.0], l: [-0.4, 0.4, 0.6], fov: 48 },   // 06 crane, high over the verge
+    { o: [2.6, 7.6, 13.5], l: [0, 0.8, 9], fov: 52 },        // 07 high chase
+    { o: [1.1, 3.0, 9.6], l: [0, 1.0, 11], fov: 50 },        // 08 into the lookout
+  ];
+  const PARK = { o: [-5.0, 2.3, 10.5], l: [1.2, 2.2, 14], fov: 48 }, PARK_DRIFT = [-1.0, 1.4, 2.4];
+  const N_CARDS = CAMS.length;
+  const fr0 = carFrame(DRIVE.uStart), frP = carFrame(DRIVE.uPark), frC = carFrame(DRIVE.uStart);
+
+  function makePath(keys) {
+    const pos = new THREE.CatmullRomCurve3(keys.map((k) => k.p), false, 'centripetal');
+    const dir = new THREE.CatmullRomCurve3(keys.map((k) => k.l.clone().sub(k.p).normalize()), false, 'catmullrom', 0.5);
+    const n = keys.length;
+    return (tau, outP, outD, outU) => {
+      const t = clamp(tau / (n - 1), 0, 1);
+      pos.getPoint(t, outP);
+      dir.getPoint(t, outD).normalize();
+      const f = clamp(tau, 0, n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i;
+      outU.copy(keys[i].up || UPW).lerp(keys[i + 1].up || UPW, w).normalize();
+      return lerp(keys[i].fov, keys[i + 1].fov, smooth(0, 1, w));
+    };
+  }
+  // the flight: out of a cloud over the far hills, a long glide over the valley, up among the clouds, down to the car
+  const flight = makePath([
+    { p: V(-372, 252, 905), l: V(-150, 150, 600), fov: 56 },
+    { p: V(-318, 212, 812), l: V(-90, 40, 320), fov: 52 },
+    { p: V(-236, 176, 680), l: V(-34, 34, 140), fov: 50 },
+    { p: V(-196, 362, 600), l: V(40, 330, -420), fov: 52 },
+    { p: V(-110, 392, 500), l: V(170, 322, -640), fov: 52 },
+    { p: fr0.p.clone().addScaledVector(fr0.f, -46).add(V(6, 118, 0)), l: fr0.p.clone(), fov: 48 },
+    { p: fromCar(fr0, CAMS[0].o, V(0, 0, 0)), l: lookCar(fr0, CAMS[0].l, V(0, 0, 0)), fov: CAMS[0].fov },
+  ]);
+  // over to the boy: from the parked car, up and across, down into the top-down
+  const parkEndO = PARK.o.map((v, i) => v + PARK_DRIFT[i]);
+  const dream = makePath([
+    { p: fromCar(frP, parkEndO, V(0, 0, 0)), l: lookCar(frP, PARK.l, V(0, 0, 0)), fov: PARK.fov },
+    { p: frP.p.clone().lerp(B, 0.5).add(V(0, 8, 0)), l: B.clone().add(V(0, 3.2, 0)), fov: 46 },
+    { p: B.clone().add(V(-3, 12.5, 5.5)), l: B.clone().add(V(0, 0.15, -0.3)), fov: 46 },
+    { p: V(B.x, B.y + 4.4, B.z + 0.25), l: V(B.x, B.y, B.z - 0.06), up: V(-0.42, 0, -1).normalize(), fov: 46 },
+  ]);
+  const TOP_UP = V(-0.42, 0, -1).normalize();
+  let tauFlight = () => 0, tauDream = () => 0;
+  function setAnchors(a) {
+    A = Object.assign({}, a);
+    const v = A.V, inc = (arr) => { for (let i = 1; i < arr.length; i++) arr[i] = Math.max(arr[i], arr[i - 1] + 1); return arr; };
+    const fs = inc([-0.5 * v, A.about - 0.1 * v, A.rev - 0.8 * v, A.rev + 0.15 * v, A.wrap0 - 0.3 * v, A.wrap0 + 0.38 * v, A.wrap0 + DIVE_V * v]);
+    tauFlight = monotone(fs, [0, 1, 2, 3, 4, 5, 6], 0);
+    const ds = inc([A.dream0 - 0.35 * v, A.dream0 + 0.1 * v, A.dream0 + 0.48 * v, A.dream0 + 0.85 * v]);
+    tauDream = monotone(ds, [0, 1, 2, 3], 0);
+  }
+  function hold(s) {   // top-down over the boy: a slow push-in with a little turn
+    const k = smooth(A.dream0 + 0.85 * A.V, A.dream0 + 1.35 * A.V, s);
+    tmpA.set(B.x, B.y + lerp(4.4, 3.5, k), B.z + 0.25);
+    tmpU.copy(TOP_UP).applyAxisAngle(UPW, 0.16 * k);
+    return { pos: tmpA, look: tmpB.set(B.x, B.y, B.z - 0.06), up: tmpU };
+  }
+  function povDir(aspect, k, out) {
     const portrait = aspect < 0.9;
-    const pitch = (portrait ? 24 : 19) * Math.PI / 180 + s * 0.05;
+    const pitch = (portrait ? 24 : 19) * Math.PI / 180 + k * 0.07;
     const yaw = (portrait ? 0.1 : 0.02) + Math.sin(time * 0.05) * 0.02;
     return out.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   }
-  const UPW = V(0, 1, 0);
-  function placeCamera(p, dt, ptr) {
+  // the car follows the journey's scroll with a critically damped spring (it glides in and out of stops)
+  let carU = DRIVE.uStart, carVel = 0;
+  function smoothDamp(cur, target, smoothTime, dt) {
+    const omega = 2 / smoothTime, x = omega * dt, exp = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = cur - target, temp = (carVel + omega * change) * dt;
+    carVel = (carVel - omega * temp) * exp;
+    return target + (change + temp) * exp;
+  }
+  const Pp = new THREE.Vector3(), Pd = new THREE.Vector3(), Pu = new THREE.Vector3(), oTmp = [0, 0, 0], lTmp = [0, 0, 0];
+  const pose = { mode: 'flight', povHide: 0, near: false };
+  function placeCamera(s, dt, ptr) {
     par.x += (ptr.tx - par.x) * (1 - Math.exp(-dt * 2.2));
     par.y += (ptr.ty - par.y) * (1 - Math.exp(-dt * 2.2));
-    let fov = 50, parAmp = 0.03;
-    if (p < KT[4]) {
-      const t = posCurve.getUtoTmapping(arcAt(p));
-      posCurve.getPoint(t, tmpA);
-      lookCurve.getPoint(t, tmpB);
-      const f = t * (keyUp.length - 1), i = Math.min(keyUp.length - 2, Math.floor(f));
-      tmpU.copy(keyUp[i]).lerp(keyUp[i + 1], f - i).normalize();
-      camera.position.copy(tmpA);
-      camera.quaternion.copy(orient(tmpA, tmpB, tmpU, qTmp));
-      fov = lerp(54, 46, smooth(0.25, 0.69, p));
-    } else if (p < T_HOLD) {
-      const h = hold(p);
+    const v = A.V, dEnd = A.wrap0 + DIVE_V * v;
+    let fov = 50, parAmp = 0.025, clampGround = false;
+    pose.povHide = smooth(A.dream0 + 0.9 * v, A.dream0 + 1.4 * v, s);
+    if (s < dEnd) {
+      pose.mode = 'flight';
+      fov = flight(tauFlight(s), Pp, Pd, Pu);
+      camera.position.copy(Pp);
+      camera.quaternion.copy(orient(Pp, tmpB.copy(Pp).add(Pd), Pu, qTmp));
+    } else if (s < A.dream0 - 0.35 * v) {
+      // drive + park: framings blended by how far the car has come
+      pose.mode = 'drive';
+      const pd = clamp((carU - DRIVE.uStart) / DRIVE.length, 0, 1);
+      carFrame(carU, frC);
+      const c = pd * N_CARDS - 0.5;
+      const i = clamp(Math.floor(c), 0, N_CARDS - 1), w = c < 0 ? 0 : smooth(0.18, 0.82, c - i);
+      const a = CAMS[i], b = i + 1 < N_CARDS ? CAMS[i + 1] : PARK;
+      const wp = i + 1 < N_CARDS ? w : smooth(0, 1, (pd - (N_CARDS - 0.5) / N_CARDS) / (0.5 / N_CARDS));
+      const kp = smooth(A.wrap1, A.dream0 - 0.35 * v, s);       // the résumé: a slow drift around the parked car
+      for (let q = 0; q < 3; q++) {
+        oTmp[q] = lerp(a.o[q], b.o[q], wp) + PARK_DRIFT[q] * kp;
+        lTmp[q] = lerp(a.l[q], b.l[q], wp);
+      }
+      fov = lerp(a.fov, b.fov, wp);
+      fromCar(frC, oTmp, Pp);
+      lookCar(frC, lTmp, tmpB);
+      camera.position.copy(Pp);
+      camera.quaternion.copy(orient(Pp, tmpB, UPW, qTmp));
+      clampGround = true;
+    } else if (s < A.dream0 + 0.85 * v) {
+      pose.mode = 'approach';
+      fov = dream(tauDream(s), Pp, Pd, Pu);
+      camera.position.copy(Pp);
+      camera.quaternion.copy(orient(Pp, tmpB.copy(Pp).add(Pd), Pu, qTmp));
+      clampGround = tauDream(s) < 1.6;
+    } else if (s < A.dream0 + 1.35 * v) {
+      pose.mode = 'hold';
+      const h = hold(s);
       camera.position.copy(h.pos);
       camera.quaternion.copy(orient(h.pos, h.look, h.up, qTmp));
       fov = 46;
     } else {
-      const h = hold(T_HOLD);
-      topEnd.copy(h.pos);
-      orient(topEnd, h.look, h.up, qTop);
-      orient(eye, tmpB.copy(eye).add(povDir(camera.aspect, smooth(T_POV, 1, p), tmpU)), UPW, qPov);
-      if (p < T_POV) {
-        const s = easeInOut((p - T_HOLD) / (T_POV - T_HOLD));
-        camera.position.lerpVectors(topEnd, eye, s);
-        camera.position.y += Math.sin(s * Math.PI) * 0.35;
-        camera.quaternion.slerpQuaternions(qTop, qPov, s);
-        fov = lerp(46, 55, s);
+      const h = hold(A.dream0 + 1.35 * v);
+      Pp.copy(h.pos);
+      orient(Pp, h.look, h.up, qTop);
+      const k = smooth(A.contact - 0.6 * v, A.end, s);
+      orient(eye, tmpB.copy(eye).add(povDir(camera.aspect, k, tmpU)), UPW, qPov);
+      const sw = (s - (A.dream0 + 1.35 * v)) / (0.5 * v);
+      if (sw < 1) {
+        pose.mode = 'swoop';
+        const e = easeInOut(clamp(sw, 0, 1));
+        camera.position.lerpVectors(Pp, eye, e);
+        camera.position.y += Math.sin(e * Math.PI) * 0.35;
+        camera.quaternion.slerpQuaternions(qTop, qPov, e);
+        fov = lerp(46, 55, e);
+        parAmp = lerp(0.025, 0.05, e);
       } else {
+        pose.mode = 'pov';
         camera.position.copy(eye);
         camera.position.y += Math.sin(time * 1.25) * 0.004;
         camera.quaternion.copy(qPov);
@@ -1278,21 +1593,38 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
         parAmp = 0.05;
       }
     }
+    if (clampGround) {
+      const g = heightR(camera.position.x, camera.position.z) + 1.1;
+      if (camera.position.y < g) camera.position.y = g;
+    }
     // hand-held life: pointer parallax and a slow idle sway
     camera.rotateY(-par.x * parAmp);
     camera.rotateX(-par.y * parAmp * 0.6);
-    camera.rotateZ(Math.sin(time * 0.21) * 0.004 * (1 - smooth(0.6, 0.7, p)));
+    const top = pose.mode === 'hold' || pose.mode === 'swoop' || pose.mode === 'pov';
+    camera.rotateZ(Math.sin(time * 0.21) * 0.004 * (top ? 0 : 1));
     // portrait screens keep some width
     const asp = camera.aspect;
     if (asp < 1.25) fov = Math.min(76, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.pow(1.25 / asp, 0.55)) * 180 / Math.PI);
     camera.fov = fov;
-    const above = camera.position.y - height(camera.position.x, camera.position.z);
+    const above = camera.position.y - heightR(camera.position.x, camera.position.z);
     camera.near = clamp(above * 0.08, 0.04, 2);
     camera.updateProjectionMatrix();
+    // lens shift on the drive: the car rides clear of the journey card. A shift, not a turn,
+    // so the horizon stays level. Card on the left: shift right; card across the bottom: shift up.
+    const kLens = smooth(A.wrap0 + 0.45 * v, dEnd, s) * (1 - smooth(A.wrap1 - 0.2 * v, A.wrap1 + 0.4 * v, s));
+    if (kLens > 0 && A.cardR) {
+      const side = A.cardR < 0.8;
+      const lx = side ? clamp(A.cardR - 0.24, 0, 0.2) : 0;
+      const ly = side ? 0.03 : clamp(0.62 - 0.7 * A.cardT, 0, 0.26);
+      const e = camera.projectionMatrix.elements;
+      e[8] -= 2 * lx * kLens;   // NDC x of everything moves right by 2·lx
+      e[9] -= 2 * ly * kLens;   // NDC y moves up by 2·ly
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    }
     camera.updateMatrixWorld();
   }
 
-  /* pointer → grass push (only meaningful low over the grass) */
+  /* pointer → grass push (only meaningful low over the grass near him) */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const plane = new THREE.Plane(new THREE.Vector3(bn[0], bn[1], bn[2]), 0);
@@ -1302,7 +1634,7 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   function updatePush(ptr, dt) {
     const above = camera.position.y - B.y;
     let want = 0;
-    if (above < 14 && ptr.lx >= 0) {
+    if (above < 14 && ptr.lx >= 0 && camera.position.distanceTo(B) < 20) {
       ndc.set((ptr.lx / viewW) * 2 - 1, -(ptr.ly / viewH) * 2 + 1);
       if (Math.abs(ndc.x) <= 1 && Math.abs(ndc.y) <= 1) {
         ray.setFromCamera(ndc, camera);
@@ -1339,6 +1671,7 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   }
 
   /* ---- warm-up: compile every program before the first visible frame ---- */
+  setAnchors(A);
   placeCamera(0, 0.016, { tx: 0, ty: 0 });
   camera.getWorldDirection(camFwd);
   updateClouds();
@@ -1349,16 +1682,32 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
   renderer.setRenderTarget(null);
 
   const v = new THREE.Vector3();
+  let preDrift = 0, postDrift = 0;
+  const info = { carP: 0, engine: { level: 0, rate: 1 } };
   return {
-    frame(p, dt, ptr) {
+    setAnchors,
+    frame(s, sTarget, dt, ptr) {
       time += dt;
       U.uTime.value = time;
       ptr.speed *= Math.exp(-dt * 1.1);
       boost += (Math.min(1, ptr.speed) - boost) * (1 - Math.exp(-dt * 2.5));
       U.uWindBoost.value = boost;
-      cloudTime += dt * (1 + boost * 0.8);
-      placeCamera(p, dt, ptr);
-      cloudMat.uniforms.uPovHide.value = smooth(0.7, 0.78, p);
+      // the car: its target comes straight from the scroll, the spring does the easing
+      const v_ = A.V, D0 = A.wrap0 + DIVE_V * v_;
+      const pdT = clamp((sTarget - D0) / Math.max(1, A.wrap1 - D0), 0, 1);
+      const uT = DRIVE.uStart + DRIVE.length * pdT;
+      const before = carU;
+      carU = snap || Math.abs(uT - carU) > 160 ? uT : smoothDamp(carU, uT, 0.38, dt);
+      if (Math.abs(uT - carU) < 1e-3 && Math.abs(carVel) < 1e-3) { carU = uT; carVel = 0; }
+      const spd = dt > 0 ? (carU - before) / dt : 0;
+      if (car) car.place(carU, dt, time);
+      // the sky drifts with the story: clouds arrive at their spots as the camera drops into his view
+      const kSky = smooth(-v_, A.dream0 + 1.85 * v_, s);
+      const inPov = s > A.dream0 + 1.35 * v_;
+      if (inPov) postDrift += dt * (1 + boost * 0.8); else preDrift = Math.min(8, preDrift + dt * 0.25);
+      cloudTime = cloudTime0 + 20 * kSky + preDrift + postDrift;
+      placeCamera(s, dt, ptr);
+      cloudMat.uniforms.uPovHide.value = pose.povHide;
       camera.matrixWorld.extractBasis(camRight, camUp, camFwd);
       camFwd.negate();
       updateClouds();
@@ -1367,6 +1716,17 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
         renderer.render(shadowScene, shadowCam);
         renderer.setRenderTarget(null);
       }
+      // what is near enough to draw
+      const cp = camera.position;
+      const nearBoy = cp.distanceTo(B) < 170;
+      grass.visible = flowers.visible = pollen.visible = nearBoy;
+      for (let i = 0; i < roadside.length; i++) roadside[i].visible = cp.distanceTo(roadside[i].userData.c) < 118;
+      if (car) {
+        const lit = cloudLitAt(car.st.pos.x - sunDir.x / sunDir.y * 1, car.st.pos.z - sunDir.z / sunDir.y * 1);
+        lights.sun.intensity = 2.7 * (0.32 + 0.68 * lit);
+        const pxs = (viewH * dpr) / (2 * Math.tan(camera.fov * Math.PI / 360));
+        car.tick(dt, windDir, pxs);
+      }
       updatePush(ptr, dt);
       boyU.uBreath.value = Math.sin(time * 1.25);
       skyMat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
@@ -1374,6 +1734,11 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
       poU.uPxScale.value = (viewH * dpr) / (2 * Math.tan(camera.fov * Math.PI / 360));
       renderer.render(scene, camera);
       adapt(dt);
+      info.carP = clamp((carU - DRIVE.uStart) / DRIVE.length, 0, 1);
+      const moving = pose.mode === 'drive' ? smooth(0.6, 9, Math.abs(spd)) : 0;
+      info.engine.level += (moving - info.engine.level) * (1 - Math.exp(-dt * 3));
+      info.engine.rate = 0.82 + 0.45 * smooth(0, 32, Math.abs(spd));
+      return info;
     },
     boyRect() {
       const w = viewW, h = viewH;
@@ -1388,10 +1753,11 @@ async function createWorld(THREE, { canvas, stage, tier, cloudTime: cloudTime0 =
       return { x: x0 - padX, y: y0 - padY, w: x1 - x0 + padX * 2, h: y1 - y0 + padY * 2 };
     },
     windBoost: () => boost,
+    debug: () => ({ carU, mode: pose.mode, cam: camera.position.toArray().map((n) => +n.toFixed(1)), car: !!car }),
     renderer, camera, scene,
   };
 }
 
 /* ---------- go (last: everything above is initialised by now) ---------- */
-const meadowSection = document.getElementById('meadow');
-if (meadowSection) boot(meadowSection);
+const worldEl = document.getElementById('world');
+if (worldEl) boot(worldEl);

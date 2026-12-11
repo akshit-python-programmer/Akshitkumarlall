@@ -39,8 +39,8 @@
     var id = a.getAttribute('href').slice(1);
     var sec = document.getElementById(id);
     if (!sec) return;
-    var end = id === 'about' ? document.getElementById('skills') || sec : sec;   /* About stays active through the stack */
-    ST.create({ trigger: sec, start: 'top 45%', endTrigger: end, end: 'bottom 45%', onToggle: function (s) { a.classList.toggle('is-active', s.isActive); } });
+    var from = id === 'about' ? document.getElementById('skills') || sec : sec;   /* the stack leads into About: one nav entry */
+    ST.create({ trigger: from, start: 'top 45%', endTrigger: sec, end: 'bottom 45%', onToggle: function (s) { a.classList.toggle('is-active', s.isActive); } });
   });
 
   /* ---- marquee: velocity-reactive loop (noir.js 355-381), paused off-screen ---- */
