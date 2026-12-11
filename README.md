@@ -21,6 +21,7 @@ Then open http://localhost:3000
 - js/video-manager.js: lazy-loading behavior for project videos
 - assets/previews/: short, compressed clips + poster frames used by project cards (full videos load only in the project modal)
 - projects.json: project card and modal data
+- css/x-meadow.css + js/x-meadow.js: the "Daydream" meadow outro after the contact section. three.js scene (loaded lazily from the importmap), driven by scroll progress, with a second contact block over the sky. Assets live in assets/meadow/: the boy cut-out, cloud bank and wind/birdsong loop are ElevenLabs generations; meadow-still.webp is a render of the final frame, used for reduced motion and devices without WebGL2. Add `?md-q=high|medium|low|static` to force a quality tier or the still.
 - robots.txt and sitemap.xml: search crawler access and public page URLs
 - 404.html: GitHub Pages not-found response
 

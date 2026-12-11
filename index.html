@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="css/x-journey.css">
     <link rel="stylesheet" href="css/x-contact.css">
     <link rel="stylesheet" href="css/x-resume.css">
+    <link rel="stylesheet" href="css/x-meadow.css">
     <script type="importmap">
     {
       "imports": {
@@ -874,6 +875,33 @@
   </div>
 </section>
 <!-- x:contact end -->
+<!-- x:meadow start -->
+<section id="meadow" class="x-meadow" aria-labelledby="mdTitle">
+  <div class="x-md-bank" aria-hidden="true"><img src="assets/meadow/cloudbank.webp" alt="" width="2048" height="1157" loading="lazy" decoding="async"></div>
+  <div class="x-md-track">
+    <div class="x-md-stage">
+      <img class="x-md-still" src="assets/meadow/meadow-still.webp" alt="A boy lying in a windy meadow, watching big white clouds drift over rolling green hills" width="1920" height="1080" loading="lazy" decoding="async">
+      <canvas class="x-md-gl" aria-hidden="true"></canvas>
+      <div class="x-md-shade" aria-hidden="true"></div>
+      <div class="x-md-veil" aria-hidden="true"></div>
+      <p class="x-md-line x-md-line--1" aria-hidden="true">Every big build starts as a daydream.</p>
+      <p class="x-md-line x-md-line--2" aria-hidden="true">Somewhere between the clouds and the code.</p>
+      <div class="x-md-det" aria-hidden="true"><i class="x-rc x-rc--tl"></i><i class="x-rc x-rc--tr"></i><i class="x-rc x-rc--bl"></i><i class="x-rc x-rc--br"></i><span class="x-det-tag">daydreaming · <span class="x-md-conf">0.98</span></span></div>
+      <div class="x-md-content">
+        <p class="x-md-eyebrow"><span class="x-idx">(08)</span><span>Daydream</span></p>
+        <h2 class="x-md-title" id="mdTitle"><span class="x-serif">Got a daydream?</span> Let&rsquo;s build it.</h2>
+        <p class="x-md-lead">Tell me what you&rsquo;re dreaming up. I&rsquo;d love to hear it.</p>
+        <div class="x-md-actions">
+          <a class="x-md-btn x-md-btn--main" href="mailto:akshitkumarlal@gmail.com">Say hello <svg class="x-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg></a>
+          <a class="x-md-btn" href="https://linkedin.com/in/akshitkumarlall" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a class="x-md-btn" href="https://github.com/akshit-python-programmer" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+      </div>
+      <button class="x-md-sound" type="button" aria-pressed="false"><span class="x-md-eq" aria-hidden="true"><i></i><i></i><i></i></span><span class="x-md-sound-t">Hear the breeze</span></button>
+    </div>
+  </div>
+</section>
+<!-- x:meadow end -->
 </main>
 <div class="drift-guide portrait-guide" id="portraitGuide" aria-hidden="true"><span id="portraitGuideText"></span><span class="drift-guide-caret" aria-hidden="true"></span></div>
 <!-- x:projects:modal start -->
@@ -919,6 +947,7 @@
 <!-- x:shell:footer end -->
 <div class="x-grain" aria-hidden="true"></div>
 <script src="js/video-manager.js"></script>
+<script type="module" src="js/x-meadow.js"></script>
 <!-- x:journey:module start -->
 <script type="module">
 const journeySection = document.getElementById('journey');
